@@ -1,1 +1,1 @@
-[{"layer":"macro","name":"宏观层（定方向）","score":-0.1321084406089783,"weight":0.4,"factors":"流动性、需求、资本开支"},{"layer":"industry","name":"产业层（定节奏）","score":0.598524910690575,"weight":0.6,"factors":"周期、上游成本、估值、情绪"}]
+[{"layer":"macro","name":"宏观层（定方向）","score":-0.1451205625617355,"weight":0.4,"factors":"流动性、需求、资本开支"},{"layer":"industry","name":"产业层（定节奏）","score":0.5462220396393729,"weight":0.6,"factors":"周期、上游成本、估值、情绪"}]
