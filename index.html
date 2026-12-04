@@ -227,7 +227,7 @@ window.dash = (() => {
       <div class="card kpi"><div class="l">持仓 (手)</div><div class="v" data-draw="d-oi" data-source="daily" data-field="oi">—</div><div class="l" data-draw="d-oi-s">—</div></div>
       <div class="card kpi"><div class="l">成交量 (手)</div><div class="v" data-draw="d-volu" data-source="daily" data-field="volume">—</div><div class="l" data-draw="d-volu-s">—</div></div>
       <div class="card kpi"><div class="l">基差 (现货 − 期货)</div><div class="v sm" data-draw="d-basis" data-source="daily" data-field="basis_view">—</div><div class="l" data-draw="d-basis-s">—</div></div>
-      <div class="card kpi"><div class="l" data-draw="d-spread-l">近远月价差 (元/吨)</div><div class="v" data-draw="d-spread" data-source="daily" data-field="spread">—</div><div class="l">负数 = 远月更贵（近月偏弱）</div></div>
+      <div class="card kpi"><div class="l" data-draw="d-spread-l">主力−远月价差 (元/吨)</div><div class="v" data-draw="d-spread" data-source="daily" data-field="spread">—</div><div class="l">负数 = 远月更贵（近月偏弱）</div></div>
       <div class="card kpi"><div class="l">20 日年化波动率</div><div class="v" data-draw="d-vol" data-source="daily" data-field="vol20">—</div><div class="l" data-draw="d-ma">—</div></div>
     </section>
     <section class="card">
@@ -249,9 +249,9 @@ window.dash = (() => {
         <div class="legend"><span><i data-draw="lg-rel1"></i>今日</span><span><i data-draw="lg-rel20"></i>近 20 日</span></div>
       </div>
       <div class="card">
-        <h2 data-draw="d-spread-h">近远月价差</h2>
-        <p class="muted">近月 − 远月。走强（往上）说明近月相对紧，走弱说明现货端偏松。</p>
-        <div class="fig short" data-draw="d-spread-c" data-source="daily" data-field="spread" role="img" aria-label="近一年近远月价差走势"></div>
+        <h2 data-draw="d-spread-h">主力−远月价差</h2>
+        <p class="muted">主力合约 − 下一个 01/05/09 合约。主力按当天持仓最大自动换月，换月处断开并用竖线标出（换月前后不是同一对合约，不能直接比）。走强（往上）说明近端相对紧。</p>
+        <div class="fig short" data-draw="d-spread-c" data-source="daily" data-field="spread" role="img" aria-label="近一年主力−远月价差走势，按主力自动换月"></div>
       </div>
     </section>
     <section class="card">
@@ -586,7 +586,7 @@ window.dash = (() => {
   dput("d-basis", (R) => { const r = lastWith(R, "basis_view"); return [r ? r.basis_view : "—", r && (r.basis_view.includes("升水") ? "pos" : r.basis_view.includes("贴水") ? "neg" : null)]; });
   dput("d-basis-s", (R) => { const r = lastWith(R, "basis_view"); return [r ? `截至 ${r.date}（新湖周报，每周更新）` : "暂无"]; });
   dput("d-spread", (R) => { const r = lastWith(R, "spread"); return [r ? d3.format("+,.0f")(r.spread) : "—"]; });
-  dput("d-spread-l", (R) => [`${R[R.length - 1].spread_name || "近远月"} 价差 (元/吨)`]);
+  dput("d-spread-l", (R) => [`${R[R.length - 1].spread_name || "主力−远月"} 价差 (元/吨)`]);
   dput("d-vol", (R) => { const r = lastWith(R, "vol20"); return [r ? d3.format(".0%")(r.vol20) : "—"]; });
   dput("d-ma", (R) => { const r = R[R.length - 1]; if (r.ma20 == null || r.ma60 == null) return ["—"]; const a = r.close >= r.ma20 ? "高于" : "低于", b = r.close >= r.ma60 ? "高于" : "低于"; return [`价格${a} 20 日线、${b} 60 日线`]; });
   dput("d-alert-now", (R) => { const r = R[R.length - 1]; return [r.alerts ? `${r.date}：${r.alerts}` : `${r.date}：各项变化都在正常范围内，没有异常。`, r.alerts ? "warn" : null]; });
@@ -617,7 +617,7 @@ window.dash = (() => {
       el.append(li);
     }
   });
-  dash.draw("d-spread-h", (el) => { const r = lastOf("daily"); el.textContent = `近远月价差（${r && r.spread_name ? r.spread_name : "近月−远月"}）`; });
+  dash.draw("d-spread-h", (el) => { const r = lastOf("daily"); el.textContent = `主力−远月价差 · ${r && r.spread_name ? r.spread_name.replace(/V/g, "") : "—"}`; });
   dash.draw("lg-koi", (el) => { el.style.background = dash.colors[0]; });
   dash.draw("lg-rel1", (el) => { el.style.background = dash.colors[0]; });
   dash.draw("lg-rel20", (el) => { el.style.background = dash.colors[1]; });
@@ -660,12 +660,22 @@ window.dash = (() => {
     svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4, "+,.0f"));
     svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(d3.utcFormat("%y-%m")));
     svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--cds-chart-reference)");
-    svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 1.8).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.spread)));
+    // 每对合约一段, 换月处断开并画竖线
+    const segs = []; for (const p of pts) { const last = segs[segs.length - 1]; if (!last || last.pair !== p.pair) segs.push({ pair: p.pair, pts: [p] }); else last.pts.push(p); }
+    for (const sg of segs) svg.append("path").datum(sg.pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 1.6).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.spread)));
+    segs.slice(1).forEach((sg) => {
+      const xx = x(sg.pts[0].t);
+      svg.append("line").attr("x1", xx).attr("x2", xx).attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("stroke-dasharray", "3 3");
+    });
+    segs.forEach((sg) => {
+      const x0 = x(sg.pts[0].t), x1 = x(sg.pts[sg.pts.length - 1].t);
+      if (x1 - x0 > 40 && sg.pair) svg.append("text").attr("x", (x0 + x1) / 2).attr("y", m.t + 10).attr("text-anchor", "middle").style("font-size", "10px").text(sg.pair.replace(/V/g, ""));
+    });
     const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
     const tip = tipIn(el);
     svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
       .on("pointermove", (ev) => { const [px] = d3.pointer(ev); const p = pts[d3.bisectCenter(pts.map((q) => +q.t), +x.invert(px))];
-        hover.attr("x1", x(p.t)).attr("x2", x(p.t)).attr("opacity", 1); tip.hidden = false; tip.textContent = `${p.date}  价差 ${d3.format("+,.0f")(p.spread)}`;
+        hover.attr("x1", x(p.t)).attr("x2", x(p.t)).attr("opacity", 1); tip.hidden = false; tip.textContent = `${p.date}  ${p.pair || ""} 价差 ${d3.format("+,.0f")(p.spread)}`;
         const tw = tip.offsetWidth, tx = x(p.t) + 12; tip.style.left = Math.max(0, tx + tw > W ? x(p.t) - tw - 12 : tx) + "px"; tip.style.top = "6px"; })
       .on("pointerleave", () => { tip.hidden = true; hover.attr("opacity", 0); });
   });
