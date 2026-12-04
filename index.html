@@ -155,7 +155,19 @@ window.dash = (() => {
 .pv .verdict .d { font-size: 13px; color: var(--color-fg-muted); min-height: 2.6em; }
 .pv .verdict button { justify-self: start; appearance: none; border: 1px solid var(--color-border-line); background: none; color: var(--color-fg); font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; cursor: pointer; min-height: 32px; }
 .pv .warnbox { border-left: 3px solid var(--color-warn, #b26b00); padding: 8px 12px; background: color-mix(in srgb, var(--color-warn, #b26b00) 8%, transparent); border-radius: 4px; font-size: 14px; }
-.pv .alert-list { font-size: 13px; }
+.pv .kpis.k7 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6em), 1fr)); }
+.pv .kpis.k7 .kpi { padding: var(--cds-pad-md, 12px); }
+.pv .kpis.k7 .kpi .v { font-size: clamp(22px, 2.4vw, 28px); }
+.pv .kpis.k7 .kpi .v.sm { font-size: clamp(17px, 1.7vw, 21px); white-space: nowrap; padding-top: 4px; }
+.pv .kpi .v.sm { font-size: clamp(18px, 2.2vw, 24px); white-space: normal; }
+.pv .ana { margin: 8px 0 0; padding-left: 1.1em; line-height: 1.6; }
+.pv .ana b { font-weight: var(--cds-font-weight-medium); }
+.pv .alert-now { font-size: 14px; margin: 8px 0 0; }
+.pv .alist { list-style: none; margin: 6px 0 0; padding: 0; max-height: 240px; overflow-y: auto; font-size: 12px; line-height: 1.45; }
+.pv .alist li { display: grid; grid-template-columns: 5.6em 4.2em minmax(0, 1fr); gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--color-border-line); }
+.pv .alist li span:first-child { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.pv .alist li span:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
+.pv .fig.kfig { min-height: 380px; }
 </style>
 
 <div class="pv">
@@ -205,27 +217,52 @@ window.dash = (() => {
   </div>
 
   <div class="panel" data-panel="daily" role="tabpanel" hidden>
-    <section class="kpis">
+    <section class="kpis k7">
       <div class="card kpi"><div class="l">主力收盘 (元/吨)</div><div class="v" data-draw="d-close" data-source="daily" data-field="close">—</div><div class="l" data-draw="d-close-s">—</div></div>
+      <div class="card kpi"><div class="l">日内区间 (元/吨)</div><div class="v sm" data-draw="d-range" data-source="daily" data-field="high">—</div><div class="l" data-draw="d-range-s">—</div></div>
       <div class="card kpi"><div class="l">持仓 (手)</div><div class="v" data-draw="d-oi" data-source="daily" data-field="oi">—</div><div class="l" data-draw="d-oi-s">—</div></div>
-      <div class="card kpi"><div class="l">基差 (现货 − 期货)</div><div class="v" data-draw="d-basis" data-source="daily" data-field="basis_view">—</div><div class="l" data-draw="d-basis-s">—</div></div>
+      <div class="card kpi"><div class="l">成交量 (手)</div><div class="v" data-draw="d-volu" data-source="daily" data-field="volume">—</div><div class="l" data-draw="d-volu-s">—</div></div>
+      <div class="card kpi"><div class="l">基差 (现货 − 期货)</div><div class="v sm" data-draw="d-basis" data-source="daily" data-field="basis_view">—</div><div class="l" data-draw="d-basis-s">—</div></div>
       <div class="card kpi"><div class="l" data-draw="d-spread-l">近远月价差 (元/吨)</div><div class="v" data-draw="d-spread" data-source="daily" data-field="spread">—</div><div class="l">负数 = 远月更贵（近月偏弱）</div></div>
       <div class="card kpi"><div class="l">20 日年化波动率</div><div class="v" data-draw="d-vol" data-source="daily" data-field="vol20">—</div><div class="l" data-draw="d-ma">—</div></div>
     </section>
+    <section class="row2">
+      <div class="card">
+        <h2>今日解读</h2>
+        <p class="muted">按当天数据自动生成的规则解读，帮助快速看懂盘面；不是预测（日度涨跌历史上基本猜不准）。</p>
+        <ul class="notes ana" data-draw="d-analysis" data-source="daily" data-field="analysis"></ul>
+      </div>
+      <div class="card">
+        <h2>异常提醒</h2>
+        <p class="muted">日变化超过近 60 日平时波动 2 倍记为异常。</p>
+        <p class="alert-now" data-draw="d-alert-now">—</p>
+        <h3 class="sub">最近 10 次</h3>
+        <ul class="alist" data-draw="d-alerts" data-source="daily" data-field="alerts"></ul>
+      </div>
+    </section>
     <section class="card">
-      <h2>今日提醒</h2>
-      <p class="muted">每项日变化和过去 60 个交易日比，超过平时波动 2 倍记为异常。这是盘面监控，不是预测：日度涨跌在历史上基本无法预测（方向猜对率约 47–50%）。</p>
-      <p class="lede" data-draw="d-alert-now">—</p>
+      <h2>近 60 个交易日 K 线</h2>
+      <p class="muted">上图为 K 线（与全站一致：绿涨红跌）与 20 日均线，下图为成交量（柱）与持仓（线）。鼠标指向看当天开高低收、增减仓类型。</p>
+      <div class="fig kfig" data-draw="d-kline" data-source="daily" role="img" aria-label="PVC 主力近 60 个交易日 K 线、成交量与持仓"></div>
+    </section>
+    <section class="row2">
+      <div class="card">
+        <h2>关联品种：今日与近 20 日涨跌</h2>
+        <p class="muted">PVC 与上游（焦炭、硅铁、原油）、副产品烧碱、替代品 LLDPE 的同日表现。</p>
+        <div class="fig short" data-draw="d-rel" data-source="daily" role="img" aria-label="PVC 与关联品种今日和近 20 日涨跌对比"></div>
+        <div class="legend"><span><i data-draw="lg-rel1"></i>今日</span><span><i data-draw="lg-rel20"></i>近 20 日</span></div>
+      </div>
+      <div class="card">
+        <h2 data-draw="d-spread-h">近远月价差</h2>
+        <p class="muted">近月 − 远月。走强（往上）说明近月相对紧，走弱说明现货端偏松。</p>
+        <div class="fig short" data-draw="d-spread-c" data-source="daily" data-field="spread" role="img" aria-label="近一年近远月价差走势"></div>
+      </div>
     </section>
     <section class="card">
       <h2>近一年主力价格</h2>
       <p class="muted">折线为收盘价，虚线为 20 日、60 日均线，红点为出现异常提醒的交易日（鼠标指向查看）。</p>
       <div class="fig" data-draw="d-chart" data-source="daily" role="img" aria-label="PVC 主力近一年收盘价、均线与异常提醒"></div>
       <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--cds-chart-muted)"></i>20 日 / 60 日均线</span><span><i style="background: var(--color-bad); height: 8px; width: 8px; border-radius: 50%"></i>异常提醒</span></div>
-    </section>
-    <section class="card">
-      <h2>最近的异常提醒</h2>
-      <div class="tw"><table data-source="daily" data-row-key="date"><thead><tr><th data-field="date">日期</th><th data-field="close">收盘</th><th data-field="ret">涨跌</th><th data-field="alerts">提醒</th></tr></thead><tbody data-draw="d-alerts" class="alert-list"></tbody></table></div>
     </section>
   </div>
 
@@ -553,12 +590,112 @@ window.dash = (() => {
   dash.draw("lg-dclose", (el) => { el.style.background = dash.colors[0]; });
   dash.draw("d-alerts", (el) => {
     const rows = rowsOf("daily"); if (!rows) { el.replaceChildren(); return; }
-    const list = rows.filter((r) => r.alerts).slice(-15).reverse();
+    const list = rows.filter((r) => r.alerts).slice(-10).reverse();
     el.replaceChildren(...list.map((r) => {
-      const tr = document.createElement("tr"); tr.dataset.key = r.date;
-      for (const [t, c] of [[r.date], [fmt0(r.close)], [r.ret == null ? "—" : pct(r.ret), r.ret > 0 ? "pos" : r.ret < 0 ? "neg" : ""], [r.alerts, "note"]]) { const td = document.createElement("td"); td.textContent = t; if (c) td.className = c; tr.append(td); }
-      return tr;
+      const li = document.createElement("li"); li.dataset.key = r.date;
+      for (const [t, c] of [[r.date.slice(2)], [r.ret == null ? "—" : pct(r.ret), r.ret > 0 ? "pos" : r.ret < 0 ? "neg" : ""], [r.alerts]]) { const s = document.createElement("span"); s.textContent = t; if (c) s.className = c; li.append(s); }
+      return li;
     }));
+  });
+  dput("d-range", (R) => { const r = R[R.length - 1]; return [r.low == null ? "—" : `${fmt0(r.low)}–${fmt0(r.high)}`]; });
+  dput("d-range-s", (R) => { const r = R[R.length - 1]; if (r.high == null) return ["—"]; const loc = r.high > r.low ? (r.close - r.low) / (r.high - r.low) : 0.5; return [`振幅 ${fmt0(r.high - r.low)}，${loc >= 0.7 ? "收在高位" : loc <= 0.3 ? "收在低位" : "收在中部"}`]; });
+  dput("d-volu", (R) => [fmt0(R[R.length - 1].volume)]);
+  dput("d-volu-s", (R) => { const v = R.slice(-21, -1).map((r) => r.volume).filter((x) => x != null); const r = R[R.length - 1]; const m = d3.mean(v); return [m ? `是近 20 日均量的 ${(r.volume / m).toFixed(2)} 倍` : "—"]; });
+  dash.draw("d-analysis", (el) => {
+    const r = lastOf("daily"); el.replaceChildren();
+    if (!r || !r.analysis) { el.textContent = "—"; return; }
+    for (const line of r.analysis) {
+      const li = document.createElement("li"); const i = line.indexOf("：");
+      if (i > 0) { const b = document.createElement("b"); b.textContent = line.slice(0, i + 1); li.append(b, line.slice(i + 1)); } else li.textContent = line;
+      el.append(li);
+    }
+  });
+  dash.draw("d-spread-h", (el) => { const r = lastOf("daily"); el.textContent = `近远月价差（${r && r.spread_name ? r.spread_name : "近月−远月"}）`; });
+  dash.draw("lg-rel1", (el) => { el.style.background = dash.colors[0]; });
+  dash.draw("lg-rel20", (el) => { el.style.background = dash.colors[1]; });
+  const REL = [["V", "PVC"], ["SH0", "烧碱"], ["J0", "焦炭"], ["SF0", "硅铁"], ["SC0", "原油"], ["L0", "LLDPE"]];
+  dash.draw("d-rel", (el) => {
+    const d = dash.data("daily"); if (d.status !== "ok") return failed(el, d);
+    el.replaceChildren(); const W = el.clientWidth; if (!W) return;
+    const r = d.data[d.data.length - 1];
+    const items = REL.map(([k, n]) => ({ n, a: k === "V" ? r.ret : r[k + "_ret"], b: k === "V" ? r.r20 : r[k + "_r20"] })).filter((p) => p.a != null || p.b != null);
+    const H = 34 * items.length + 30, m = { l: 56, r: 48, t: 6, b: 22 };
+    const ext = d3.max(items.flatMap((p) => [Math.abs(p.a || 0), Math.abs(p.b || 0)])) || 0.01;
+    const x = d3.scaleLinear([-ext, ext], [m.l, W - m.r]).nice();
+    const y = d3.scaleBand(items.map((p) => p.n), [m.t, H - m.b]).padding(0.25);
+    const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", el.getAttribute("aria-label"));
+    svg.append("g").attr("class", "grid").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickSize(-(H - m.t - m.b)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5, "+.0%"));
+    svg.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)");
+    const bh = y.bandwidth() / 2;
+    for (const [k, col, off] of [["a", dash.colors[0], 0], ["b", dash.colors[1], bh]]) {
+      svg.append("g").selectAll("rect").data(items.filter((p) => p[k] != null)).join("rect")
+        .attr("x", (p) => Math.min(x(0), x(p[k]))).attr("width", (p) => Math.max(1, Math.abs(x(p[k]) - x(0))))
+        .attr("y", (p) => y(p.n) + off).attr("height", bh - 1).style("fill", col).attr("rx", 2);
+      svg.append("g").selectAll("text").data(items.filter((p) => p[k] != null)).join("text")
+        .attr("x", (p) => p[k] >= 0 ? x(p[k]) + 4 : x(p[k]) - 4).attr("text-anchor", (p) => p[k] >= 0 ? "start" : "end")
+        .attr("y", (p) => y(p.n) + off + bh / 2).attr("dy", "0.35em").style("font-size", "11px").text((p) => pct(p[k]));
+    }
+    svg.append("g").selectAll("text.n").data(items).join("text").attr("x", 4).attr("y", (p) => y(p.n) + y.bandwidth() / 2).attr("dy", "0.35em")
+      .style("font-weight", (p) => p.n === "PVC" ? 600 : 400).text((p) => p.n);
+  });
+  dash.draw("d-spread-c", (el) => {
+    const d = dash.data("daily"); if (d.status !== "ok") return failed(el, d);
+    el.replaceChildren(); const W = el.clientWidth; if (!W) return;
+    const pts = d.data.filter((r) => r.spread != null).map((r) => ({ ...r, t: parseD(r.date) }));
+    if (!pts.length) { el.textContent = "暂无"; return; }
+    const H = 240, m = { l: 44, r: 10, t: 8, b: 24 };
+    const x = d3.scaleUtc(d3.extent(pts, (p) => p.t), [m.l, W - m.r]);
+    const y = d3.scaleLinear(d3.extent([0, ...pts.map((p) => p.spread)]), [H - m.b, m.t]).nice();
+    const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", el.getAttribute("aria-label"));
+    svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4, "+,.0f"));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(d3.utcFormat("%y-%m")));
+    svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--cds-chart-reference)");
+    svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 1.8).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.spread)));
+    const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
+    const tip = tipIn(el);
+    svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
+      .on("pointermove", (ev) => { const [px] = d3.pointer(ev); const p = pts[d3.bisectCenter(pts.map((q) => +q.t), +x.invert(px))];
+        hover.attr("x1", x(p.t)).attr("x2", x(p.t)).attr("opacity", 1); tip.hidden = false; tip.textContent = `${p.date}  价差 ${d3.format("+,.0f")(p.spread)}`;
+        const tw = tip.offsetWidth, tx = x(p.t) + 12; tip.style.left = Math.max(0, tx + tw > W ? x(p.t) - tw - 12 : tx) + "px"; tip.style.top = "6px"; })
+      .on("pointerleave", () => { tip.hidden = true; hover.attr("opacity", 0); });
+  });
+  dash.draw("d-kline", (el) => {
+    const d = dash.data("daily"); if (d.status !== "ok") return failed(el, d);
+    el.replaceChildren(); const W = el.clientWidth; if (!W) return;
+    const pts = d.data.filter((r) => r.open != null).slice(-60);
+    const H = 390, m = { l: 52, r: 56, t: 8, b: 22 }, H1 = 240, gap = 26;
+    const x = d3.scaleBand(pts.map((p) => p.date), [m.l, W - m.r]).padding(0.25);
+    const y = d3.scaleLinear([d3.min(pts, (p) => Math.min(p.low, p.ma20 ?? p.low)), d3.max(pts, (p) => Math.max(p.high, p.ma20 ?? p.high))], [H1, m.t]).nice();
+    const yv = d3.scaleLinear([0, d3.max(pts, (p) => p.volume)], [H - m.b, H1 + gap]);
+    const yo = d3.scaleLinear(d3.extent(pts, (p) => p.oi), [H - m.b, H1 + gap]).nice();
+    const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", el.getAttribute("aria-label"));
+    svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5, ",.0f"));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(yv).ticks(2, "~s"));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${W - m.r},0)`).call(d3.axisRight(yo).ticks(2, "~s"));
+    const step = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.floor(W / 80))));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(pts.map((p) => p.date).filter((_, i) => i % step === 0)).tickFormat((s) => s.slice(5)));
+    const up = "var(--color-ok)", dn = "var(--color-bad)";   // 与全站一致: 绿涨红跌
+    const col = (p) => p.close >= p.open ? up : dn;
+    const cx = (p) => x(p.date) + x.bandwidth() / 2;
+    svg.append("g").selectAll("line").data(pts).join("line").attr("x1", cx).attr("x2", cx).attr("y1", (p) => y(p.high)).attr("y2", (p) => y(p.low)).style("stroke", col);
+    svg.append("g").selectAll("rect").data(pts).join("rect").attr("x", (p) => x(p.date)).attr("width", x.bandwidth())
+      .attr("y", (p) => y(Math.max(p.open, p.close))).attr("height", (p) => Math.max(1, Math.abs(y(p.open) - y(p.close)))).style("fill", col);
+    svg.append("path").datum(pts.filter((p) => p.ma20 != null)).attr("fill", "none").style("stroke", "var(--cds-chart-muted)").attr("stroke-width", 1.3).attr("stroke-dasharray", "3 3").attr("d", d3.line().x(cx).y((p) => y(p.ma20)));
+    svg.append("g").selectAll("rect").data(pts).join("rect").attr("x", (p) => x(p.date)).attr("width", x.bandwidth())
+      .attr("y", (p) => yv(p.volume)).attr("height", (p) => yv(0) - yv(p.volume)).style("fill", col).attr("opacity", 0.45);
+    svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 1.6).attr("d", d3.line().x(cx).y((p) => yo(p.oi)));
+    svg.append("text").attr("x", m.l + 4).attr("y", H1 + gap - 3).style("font-size", "11px").text("成交量（柱，左）/ 持仓（线，右）");
+    const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
+    const tip = tipIn(el);
+    svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
+      .on("pointermove", (ev) => { const [px] = d3.pointer(ev); const i = Math.max(0, Math.min(pts.length - 1, Math.floor((px - m.l) / x.step()))); const p = pts[i];
+        hover.attr("x1", cx(p)).attr("x2", cx(p)).attr("opacity", 1); tip.hidden = false;
+        tip.textContent = `${p.date}  开 ${fmt0(p.open)} 高 ${fmt0(p.high)} 低 ${fmt0(p.low)} 收 ${fmt0(p.close)} ${p.ret == null ? "" : pct(p.ret)} · 持仓 ${p.oi_chg == null ? "—" : d3.format("+,.0f")(p.oi_chg)}${p.po ? "（" + p.po + "）" : ""}`;
+        const tw = tip.offsetWidth, tx = cx(p) + 12; tip.style.left = Math.max(0, tx + tw > W ? cx(p) - tw - 12 : tx) + "px"; tip.style.top = "6px"; })
+      .on("pointerleave", () => { tip.hidden = true; hover.attr("opacity", 0); });
   });
   const parseD = d3.utcParse("%Y-%m-%d");
   dash.draw("d-chart", (el) => {
@@ -1016,7 +1153,7 @@ window.dash = (() => {
 </script>
 </div>
 <footer class="pub-foot">
-  <p>仅供研究，不构成投资建议。数据来自公开渠道（akshare：新浪期货、东方财富、生意社），每个交易日收盘后自动更新。</p>
+  <p>仅供研究，不构成投资建议。数据来自公开渠道（akshare：新浪期货、东方财富；新湖期货周报只展示信号和定性描述），每个交易日收盘后自动更新。</p>
 </footer>
 <script>
 {
