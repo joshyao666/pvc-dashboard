@@ -115,7 +115,8 @@ window.dash = (() => {
 .pv .err { color: var(--color-bad); font-size: 13px; }
 .pv .notes { font-size: 14px; }
 .pv .notes li { margin-bottom: 4px; }
-.pv { --up: var(--color-bad); --down: var(--color-ok); --alert: var(--color-warn, #b26b00); }   /* 国内习惯: 红涨绿跌 */
+.pv { --up: var(--color-bad); --down: var(--color-ok); --alert: var(--color-warn, #b26b00); --ma20: #d4900a; --ma60: #8b5cf6; }
+@media (prefers-color-scheme: dark) { .pv { --ma20: #f2b233; --ma60: #b197fc; } }   /* 国内习惯: 红涨绿跌 */
 .pv .pos { color: var(--up); }
 .pv .warn { color: var(--alert); }
 .pv .good { color: var(--color-ok); }
@@ -245,8 +246,9 @@ window.dash = (() => {
     </section>
     <section class="card">
       <h2>近 60 个交易日 K 线</h2>
-      <p class="muted">上图为 K 线（红涨绿跌）与 20 日均线，下图为成交量（柱）与持仓（线）。鼠标指向看当天开高低收、增减仓类型。</p>
+      <p class="muted">上图为 K 线（红涨绿跌）与均线，下图为成交量（柱）与持仓（线）。鼠标指向看当天开高低收、增减仓类型。</p>
       <div class="fig kfig" data-draw="d-kline" data-source="daily" role="img" aria-label="PVC 主力近 60 个交易日 K 线、成交量与持仓"></div>
+      <div class="legend"><span><i style="background: var(--up); height: 10px; width: 8px"></i>阳线（涨）</span><span><i style="background: var(--down); height: 10px; width: 8px"></i>阴线（跌）</span><span><i style="background: var(--ma20)"></i>20 日均线</span><span><i style="background: var(--ma60)"></i>60 日均线</span><span><i data-draw="lg-koi"></i>持仓</span></div>
     </section>
     <section class="row2">
       <div class="card">
@@ -263,9 +265,9 @@ window.dash = (() => {
     </section>
     <section class="card">
       <h2>近一年主力价格</h2>
-      <p class="muted">折线为收盘价，虚线为 20 日、60 日均线，橙点为出现异常提醒的交易日（鼠标指向查看）。</p>
+      <p class="muted">蓝线为收盘价，黄线为 20 日均线、紫线为 60 日均线，空心圆点为出现异常提醒的交易日（鼠标指向查看）。</p>
       <div class="fig" data-draw="d-chart" data-source="daily" role="img" aria-label="PVC 主力近一年收盘价、均线与异常提醒"></div>
-      <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--cds-chart-muted)"></i>20 日 / 60 日均线</span><span><i style="background: var(--alert); height: 8px; width: 8px; border-radius: 50%"></i>异常提醒</span></div>
+      <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--ma20)"></i>20 日均线</span><span><i style="background: var(--ma60)"></i>60 日均线</span><span><i style="background: transparent; border: 1.5px solid var(--color-fg); height: 8px; width: 8px; border-radius: 50%"></i>异常提醒</span></div>
     </section>
   </div>
 
@@ -618,6 +620,7 @@ window.dash = (() => {
     }
   });
   dash.draw("d-spread-h", (el) => { const r = lastOf("daily"); el.textContent = `近远月价差（${r && r.spread_name ? r.spread_name : "近月−远月"}）`; });
+  dash.draw("lg-koi", (el) => { el.style.background = dash.colors[0]; });
   dash.draw("lg-rel1", (el) => { el.style.background = dash.colors[0]; });
   dash.draw("lg-rel20", (el) => { el.style.background = dash.colors[1]; });
   const REL = [["V", "PVC"], ["SH0", "烧碱"], ["J0", "焦炭"], ["SF0", "硅铁"], ["SC0", "原油"], ["L0", "LLDPE"]];
@@ -674,7 +677,7 @@ window.dash = (() => {
     const pts = d.data.filter((r) => r.open != null).slice(-60);
     const H = 390, m = { l: 52, r: 56, t: 8, b: 22 }, H1 = 240, gap = 26;
     const x = d3.scaleBand(pts.map((p) => p.date), [m.l, W - m.r]).padding(0.25);
-    const y = d3.scaleLinear([d3.min(pts, (p) => Math.min(p.low, p.ma20 ?? p.low)), d3.max(pts, (p) => Math.max(p.high, p.ma20 ?? p.high))], [H1, m.t]).nice();
+    const y = d3.scaleLinear([d3.min(pts, (p) => Math.min(p.low, p.ma20 ?? p.low, p.ma60 ?? p.low)), d3.max(pts, (p) => Math.max(p.high, p.ma20 ?? p.high, p.ma60 ?? p.high))], [H1, m.t]).nice();
     const yv = d3.scaleLinear([0, d3.max(pts, (p) => p.volume)], [H - m.b, H1 + gap]);
     const yo = d3.scaleLinear(d3.extent(pts, (p) => p.oi), [H - m.b, H1 + gap]).nice();
     const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", el.getAttribute("aria-label"));
@@ -690,7 +693,8 @@ window.dash = (() => {
     svg.append("g").selectAll("line").data(pts).join("line").attr("x1", cx).attr("x2", cx).attr("y1", (p) => y(p.high)).attr("y2", (p) => y(p.low)).style("stroke", col);
     svg.append("g").selectAll("rect").data(pts).join("rect").attr("x", (p) => x(p.date)).attr("width", x.bandwidth())
       .attr("y", (p) => y(Math.max(p.open, p.close))).attr("height", (p) => Math.max(1, Math.abs(y(p.open) - y(p.close)))).style("fill", col);
-    svg.append("path").datum(pts.filter((p) => p.ma20 != null)).attr("fill", "none").style("stroke", "var(--cds-chart-muted)").attr("stroke-width", 1.3).attr("stroke-dasharray", "3 3").attr("d", d3.line().x(cx).y((p) => y(p.ma20)));
+    for (const k of ["ma60", "ma20"])
+      svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", `var(--${k})`).attr("stroke-width", 1.6).attr("d", d3.line().x(cx).y((p) => y(p[k])));
     svg.append("g").selectAll("rect").data(pts).join("rect").attr("x", (p) => x(p.date)).attr("width", x.bandwidth())
       .attr("y", (p) => yv(p.volume)).attr("height", (p) => yv(0) - yv(p.volume)).style("fill", col).attr("opacity", 0.45);
     svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 1.6).attr("d", d3.line().x(cx).y((p) => yo(p.oi)));
@@ -700,7 +704,7 @@ window.dash = (() => {
     svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
       .on("pointermove", (ev) => { const [px] = d3.pointer(ev); const i = Math.max(0, Math.min(pts.length - 1, Math.floor((px - m.l) / x.step()))); const p = pts[i];
         hover.attr("x1", cx(p)).attr("x2", cx(p)).attr("opacity", 1); tip.hidden = false;
-        tip.textContent = `${p.date}  开 ${fmt0(p.open)} 高 ${fmt0(p.high)} 低 ${fmt0(p.low)} 收 ${fmt0(p.close)} ${p.ret == null ? "" : pct(p.ret)} · 持仓 ${p.oi_chg == null ? "—" : d3.format("+,.0f")(p.oi_chg)}${p.po ? "（" + p.po + "）" : ""}`;
+        tip.textContent = `${p.date}  开 ${fmt0(p.open)} 高 ${fmt0(p.high)} 低 ${fmt0(p.low)} 收 ${fmt0(p.close)} ${p.ret == null ? "" : pct(p.ret)} · MA20 ${p.ma20 == null ? "—" : fmt0(p.ma20)} MA60 ${p.ma60 == null ? "—" : fmt0(p.ma60)} · 持仓 ${p.oi_chg == null ? "—" : d3.format("+,.0f")(p.oi_chg)}${p.po ? "（" + p.po + "）" : ""}`;
         const tw = tip.offsetWidth, tx = cx(p) + 12; tip.style.left = Math.max(0, tx + tw > W ? cx(p) - tw - 12 : tx) + "px"; tip.style.top = "6px"; })
       .on("pointerleave", () => { tip.hidden = true; hover.attr("opacity", 0); });
   });
@@ -718,10 +722,10 @@ window.dash = (() => {
     svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(""));
     svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5, ",.0f"));
     svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 100))).tickFormat(d3.utcFormat("%Y-%m")));
-    for (const [k, dash_] of [["ma60", "6 3"], ["ma20", "3 3"]])
-      svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", "var(--cds-chart-muted)").attr("stroke-width", 1.2).attr("stroke-dasharray", dash_).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p[k])));
+    for (const k of ["ma60", "ma20"])
+      svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", `var(--${k})`).attr("stroke-width", 1.6).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p[k])));
     svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 2).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.close)));
-    svg.append("g").selectAll("circle").data(pts.filter((p) => p.alerts)).join("circle").attr("cx", (p) => x(p.t)).attr("cy", (p) => y(p.close)).attr("r", 3.5).style("fill", "var(--alert)");
+    svg.append("g").selectAll("circle").data(pts.filter((p) => p.alerts)).join("circle").attr("cx", (p) => x(p.t)).attr("cy", (p) => y(p.close)).attr("r", 4).style("fill", "var(--color-panel)").style("stroke", "var(--color-fg)").attr("stroke-width", 1.5);
     const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
     const tip = tipIn(el);
     svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
