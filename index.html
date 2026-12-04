@@ -141,180 +141,288 @@ window.dash = (() => {
 .pv .step.on { border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, transparent); color: var(--color-fg); }
 .pv .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin-top: 6px; }
 .pv .strip span { height: 22px; border-radius: 2px; font-size: 10px; display: grid; place-items: center; color: #fff; }
+.pv .tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; background: var(--color-bg, var(--color-panel)); border-bottom: 1px solid var(--color-border-line); padding: 6px 0 0; margin: 0 0 var(--cds-gap-sm); }
+.pv .tabs::-webkit-scrollbar { display: none; }
+.pv .tabs button { flex: none; appearance: none; border: 0; background: none; color: var(--color-fg-muted); font: inherit; font-size: 14px; padding: 8px 12px 10px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 40px; }
+.pv .tabs button[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.pv .tabs button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
+.pv .panel { display: grid; gap: var(--cds-gap-lg); }
+.pv .panel[hidden] { display: none; }
+.pv .verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--cds-gap-md); }
+.pv .verdict { display: grid; gap: 6px; align-content: start; }
+.pv .verdict .h { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.pv .verdict .big { font-family: var(--font-anthropic-serif); font-size: clamp(28px, 3.6vw, 38px); line-height: 1.1; }
+.pv .verdict .d { font-size: 13px; color: var(--color-fg-muted); min-height: 2.6em; }
+.pv .verdict button { justify-self: start; appearance: none; border: 1px solid var(--color-border-line); background: none; color: var(--color-fg); font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.pv .warnbox { border-left: 3px solid var(--color-warn, #b26b00); padding: 8px 12px; background: color-mix(in srgb, var(--color-warn, #b26b00) 8%, transparent); border-radius: 4px; font-size: 14px; }
+.pv .alert-list { font-size: 13px; }
 </style>
 
 <div class="pv">
   <header id="head">
     <h1>PVC 投研模型</h1>
-    <p class="lede">截至 <b data-draw="asof" data-source="latest" data-field="month" data-row="0">—</b>，综合打分 <b data-draw="score" data-source="latest" data-field="composite" data-row="0">—</b>，模型判断 <b data-draw="view" data-source="latest" data-field="view" data-row="0">—</b>；滚动回归预测未来 3 个月涨跌 <b data-draw="pred" data-source="latest" data-field="ridge_pred" data-row="0">—</b>。各因子是否可靠，以下方回测表为准。</p>
-    <p class="muted">框架：宏观层定方向（流动性、地产、资本开支）+ 产业层定节奏（周期、供需、库存、利润链、情绪），借鉴洪灏的自上而下思路。数据来源 akshare：PVC 主力 V0、焦炭 J0、硅铁 SF0、WTI 原油、LLDPE L0、原油 SC0、烧碱 SH0、M1/M2、PMI、新增贷款、国房景气指数、固定资产投资、生意社基差。仅供研究，不构成投资建议。</p>
+    <p class="muted">三档看 PVC：3 个月方向（宏观 + 产业基本面）、1–4 周节奏（周度产业数据）、今日盘面（异常提醒）。借鉴洪灏"宏观定方向、产业定节奏"的思路。仅供研究，不构成投资建议。</p>
   </header>
 
-  <section class="kpis" id="kpis">
-    <div class="card kpi"><div class="l">PVC 主力月末价 (元/吨)</div><div class="v" data-draw="k-price" data-source="latest" data-field="price" data-row="0">—</div></div>
-    <div class="card kpi"><div class="l">综合打分 (&gt;0.3 偏多, &lt;−0.3 偏空)</div><div class="v" data-draw="k-score" data-source="latest" data-field="composite" data-row="0">—</div></div>
-    <div class="card kpi"><div class="l">回归预测：未来 3 个月涨跌（参考回测再用）</div><div class="v" data-draw="k-pred" data-source="latest" data-field="ridge_pred" data-row="0">—</div></div>
-    <div class="card kpi"><div class="l">对应 3 个月后价格 (元/吨)</div><div class="v" data-draw="k-target" data-source="latest" data-field="target_price" data-row="0">—</div></div>
-  </section>
+  <nav class="tabs" role="tablist" aria-label="看板栏目" data-draw="tabs">
+    <button role="tab" data-tab="overview" aria-selected="true">总览</button>
+    <button role="tab" data-tab="daily" aria-selected="false">今日盘面</button>
+    <button role="tab" data-tab="weekly" aria-selected="false">1–4 周节奏</button>
+    <button role="tab" data-tab="direction" aria-selected="false">3 个月方向</button>
+    <button role="tab" data-tab="chain" aria-selected="false">产业链</button>
+    <button role="tab" data-tab="upstream" aria-selected="false">上游传导</button>
+    <button role="tab" data-tab="data" aria-selected="false">数据与方法</button>
+  </nav>
 
-
-  <section class="card" id="leading">
-    <h2>领先指标红绿灯</h2>
-    <p class="muted">每个指标先按框架做变换（水平 / 3 个月变化 / 提前几个月），再和自己过去 5 年比（z 分数）：≥0.5 亮绿灯（利多），≤−0.5 亮红灯（利空）。"历史相关"是这个信号与之后 3 个月 PVC 涨跌的秩相关，正数说明方向用对了；产业指标来自新湖期货 PVC 周报，2022 年起，样本较短。</p>
-    <div class="tally" data-draw="lead-tally" data-source="leading"></div>
-    <div class="tw">
-      <table data-source="leading" data-row-key="key">
-        <thead data-draw="lead-head"></thead>
-        <tbody data-draw="lead-tbl"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card" id="stage">
-    <h2>产业链利润走到哪一步</h2>
-    <p class="lede"><b data-draw="stg-month" data-source="stage" data-field="month">—</b> 处在 <b data-draw="stg-now" data-source="stage" data-field="stage">—</b>：<span data-draw="stg-desc" data-source="stage" data-field="desc">—</span>。趋势：<b data-draw="stg-trend" data-source="stage" data-field="trend">—</b>。</p>
-    <div class="steps" data-draw="stg-steps" data-source="stage"></div>
-    <p class="sub">每月所处阶段（2022 年起）</p>
-    <div class="strip" data-draw="stg-strip" data-source="stage" role="img" aria-label="每月产业链利润阶段色带"></div>
-    <div class="legend" data-draw="stg-legend"></div>
-    <div data-draw="stg-chart-wrap">
-      <p class="sub">PVC 两种工艺的利润（元/吨）</p>
-      <div class="fig short" data-draw="stg-chart" data-source="stage" role="img" aria-label="电石法与乙烯法 PVC 利润走势"></div>
-      <div class="legend"><span><i data-draw="lg-cp"></i>电石法（外购电石，西北/华北均值）</span><span><i data-draw="lg-ep"></i>乙烯法（华东）</span><span><i data-draw="lg-pp"></i>按产能 68:32 加权</span></div>
-    </div>
-    <p class="muted">判断规则：看边际产能（外购电石法）的利润——它成本最高，决定价格底部和复产节奏。利润 &gt; 0 → B；亏损且电石价在 2022 年以来的高位（分位 ≥ 50%）→ A；亏损、电石便宜且下游开工回升 → C；其余 → D。趋势看它的 3 个月变化（±50 元以内算持平）。乙烯法利润只作参考。</p>
-  </section>
-
-  <section class="card" id="layers">
-    <h2>两层打分：宏观定方向，产业定节奏</h2>
-    <p class="muted">综合打分 = 宏观层 × 权重 + 产业层 × 权重（初始权重按甲方口径 40:60）。每层内部是各因子 z 分数的加权平均，缺数据的因子自动跳过。</p>
-    <div class="tw">
-      <table data-source="layers" data-row-key="layer">
-        <thead><tr><th data-field="name">层</th><th data-field="score">当前打分</th><th data-field="weight">权重</th><th data-field="factors">包含因子</th></tr></thead>
-        <tbody data-draw="layers-tbl"></tbody>
-      </table>
-    </div>
-    <p class="sub">两层打分走势</p>
-    <div class="fig short" data-draw="layers-chart" data-source="signals" role="img" aria-label="宏观层与产业层打分走势"></div>
-    <div class="legend"><span><i data-draw="lg-macro"></i>宏观层</span><span><i data-draw="lg-ind"></i>产业层</span></div>
-  </section>
-
-  <section class="card" id="price-chart">
-    <h2>PVC 价格与模型综合打分</h2>
-    <p class="muted">上：PVC 主力合约月末收盘价；下：每月综合打分（绿=偏多，红=偏空）。鼠标指向查看当月数值与之后 3 个月实际涨跌。</p>
-    <div class="fig" data-draw="pricechart" data-source="signals" role="img" aria-label="PVC 价格折线与综合打分柱状图"></div>
-  </section>
-
-  <div class="row2">
-    <section class="card" id="factors-now">
-      <h2>当前各因子读数</h2>
-      <p class="muted">滚动 z 分数，正 = 偏多，负 = 偏空；右列为加权后对总分的贡献。</p>
-      <div class="fbars" data-draw="fbars" data-source="current"></div>
+  <div class="panel" data-panel="overview" role="tabpanel">
+    <section class="verdicts">
+      <div class="card verdict">
+        <div class="h">3 个月方向（最可靠）</div>
+        <div class="big" data-draw="v-3m" data-source="latest" data-field="view" data-row="0">—</div>
+        <div class="d" data-draw="v-3m-d">—</div>
+        <button data-goto="direction">看依据 →</button>
+      </div>
+      <div class="card verdict">
+        <div class="h">1–4 周节奏（仅作参考）</div>
+        <div class="big" data-draw="v-wk" data-source="weekly" data-field="view">—</div>
+        <div class="d" data-draw="v-wk-d">—</div>
+        <button data-goto="weekly">看依据 →</button>
+      </div>
+      <div class="card verdict">
+        <div class="h">今日盘面</div>
+        <div class="big" data-draw="v-day" data-source="daily" data-field="close">—</div>
+        <div class="d" data-draw="v-day-d">—</div>
+        <button data-goto="daily">看盘面 →</button>
+      </div>
     </section>
-    <section class="card" id="backtest">
-      <h2>回测：哪些因子真的有用</h2>
-      <p class="muted">秩 IC = 信号与未来 3 个月涨跌的排序相关；胜率 = 方向猜对的比例。IC 0.05–0.15 已算有效。</p>
+    <p class="lede">截至 <b data-draw="asof" data-source="latest" data-field="month" data-row="0">—</b>，3 个月综合打分 <b data-draw="score" data-source="latest" data-field="composite" data-row="0">—</b>，判断 <b data-draw="view" data-source="latest" data-field="view" data-row="0">—</b>；滚动回归预测未来 3 个月涨跌 <b data-draw="pred" data-source="latest" data-field="ridge_pred" data-row="0">—</b>。预测越短越接近抛硬币：日度基本无法预测，周度只有微弱信号，3 个月最有用。</p>
+<section class="kpis" id="kpis">
+      <div class="card kpi"><div class="l">PVC 主力月末价 (元/吨)</div><div class="v" data-draw="k-price" data-source="latest" data-field="price" data-row="0">—</div></div>
+      <div class="card kpi"><div class="l">综合打分 (&gt;0.3 偏多, &lt;−0.3 偏空)</div><div class="v" data-draw="k-score" data-source="latest" data-field="composite" data-row="0">—</div></div>
+      <div class="card kpi"><div class="l">回归预测：未来 3 个月涨跌（参考回测再用）</div><div class="v" data-draw="k-pred" data-source="latest" data-field="ridge_pred" data-row="0">—</div></div>
+      <div class="card kpi"><div class="l">对应 3 个月后价格 (元/吨)</div><div class="v" data-draw="k-target" data-source="latest" data-field="target_price" data-row="0">—</div></div>
+    </section>
+  </div>
+
+  <div class="panel" data-panel="daily" role="tabpanel" hidden>
+    <section class="kpis">
+      <div class="card kpi"><div class="l">主力收盘 (元/吨)</div><div class="v" data-draw="d-close" data-source="daily" data-field="close">—</div><div class="l" data-draw="d-close-s">—</div></div>
+      <div class="card kpi"><div class="l">持仓 (手)</div><div class="v" data-draw="d-oi" data-source="daily" data-field="oi">—</div><div class="l" data-draw="d-oi-s">—</div></div>
+      <div class="card kpi"><div class="l">基差 = 现货 − 期货 (元/吨)</div><div class="v" data-draw="d-basis" data-source="daily" data-field="basis">—</div><div class="l" data-draw="d-basis-s">—</div></div>
+      <div class="card kpi"><div class="l" data-draw="d-spread-l">近远月价差 (元/吨)</div><div class="v" data-draw="d-spread" data-source="daily" data-field="spread">—</div><div class="l">负数 = 远月更贵（近月偏弱）</div></div>
+      <div class="card kpi"><div class="l">20 日年化波动率</div><div class="v" data-draw="d-vol" data-source="daily" data-field="vol20">—</div><div class="l" data-draw="d-ma">—</div></div>
+    </section>
+    <section class="card">
+      <h2>今日提醒</h2>
+      <p class="muted">每项日变化和过去 60 个交易日比，超过平时波动 2 倍记为异常。这是盘面监控，不是预测：日度涨跌在历史上基本无法预测（方向猜对率约 47–50%）。</p>
+      <p class="lede" data-draw="d-alert-now">—</p>
+    </section>
+    <section class="card">
+      <h2>近一年主力价格</h2>
+      <p class="muted">折线为收盘价，虚线为 20 日、60 日均线，红点为出现异常提醒的交易日（鼠标指向查看）。</p>
+      <div class="fig" data-draw="d-chart" data-source="daily" role="img" aria-label="PVC 主力近一年收盘价、均线与异常提醒"></div>
+      <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--cds-chart-muted)"></i>20 日 / 60 日均线</span><span><i style="background: var(--color-bad); height: 8px; width: 8px; border-radius: 50%"></i>异常提醒</span></div>
+    </section>
+    <section class="card">
+      <h2>最近的异常提醒</h2>
+      <div class="tw"><table data-source="daily" data-row-key="date"><thead><tr><th data-field="date">日期</th><th data-field="close">收盘</th><th data-field="ret">涨跌</th><th data-field="alerts">提醒</th></tr></thead><tbody data-draw="d-alerts" class="alert-list"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="panel" data-panel="weekly" role="tabpanel" hidden>
+    <section class="card">
+      <h2>1–4 周节奏</h2>
+      <p class="lede">本周（<b data-draw="w-week" data-source="weekly" data-field="week">—</b>）打分 <b data-draw="w-score" data-source="weekly" data-field="score">—</b>，判断未来 4 周 <b data-draw="w-view" data-source="weekly" data-field="view">—</b>。</p>
+      <div class="warnbox" data-draw="w-honest">—</div>
+      <p class="muted">做法：每周用新湖周报的周度产业数据（利润、开工、仓单、库存、下游，用上一周已公布的数据）和主力合约的涨跌、持仓，各自算 z 分数；每个信号用正向还是反向、给多大权重，只用当时已经知道的历史来定（滚动样本外）。打分 ≥ 0.25 偏强，≤ −0.25 偏弱。</p>
+    </section>
+    <section class="card">
+      <h2>周度打分与价格</h2>
+      <div class="fig" data-draw="w-chart" data-source="weekly" role="img" aria-label="周度节奏打分柱状图与 PVC 周收盘价"></div>
+      <div class="legend"><span><i data-draw="lg-wclose"></i>周收盘价</span><span><i style="background: var(--color-ok)"></i>偏强打分</span><span><i style="background: var(--color-bad)"></i>偏弱打分</span></div>
+    </section>
+    <div class="row2">
+      <section class="card">
+        <h2>本周各信号</h2>
+        <p class="muted">"学到的方向"由历史决定：正 = 信号越高越偏强，负 = 越高越偏弱；绝对值是权重。</p>
+        <div class="tw"><table data-source="weekly_sig" data-row-key="key"><thead><tr><th data-field="name">信号</th><th data-field="z">z 分数</th><th data-field="weight">学到的方向</th><th data-field="contribution">贡献</th></tr></thead><tbody data-draw="w-sig"></tbody></table></div>
+      </section>
+      <section class="card">
+        <h2>最近的判断对不对</h2>
+        <p class="muted">4 周后用实际涨跌核对。</p>
+        <div class="tw"><table data-source="weekly" data-row-key="week"><thead><tr><th data-field="week">周</th><th data-field="view">判断</th><th data-field="fwd4">之后 4 周</th><th data-field="hit">结果</th></tr></thead><tbody data-draw="w-rec"></tbody></table></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="panel" data-panel="direction" role="tabpanel" hidden>
+    <section class="card" id="layers">
+      <h2>两层打分：宏观定方向，产业定节奏</h2>
+      <p class="muted">综合打分 = 宏观层 × 权重 + 产业层 × 权重（初始权重按甲方口径 40:60）。每层内部是各因子 z 分数的加权平均，缺数据的因子自动跳过。</p>
       <div class="tw">
-        <table data-source="backtest" data-row-key="factor">
-          <thead><tr><th data-field="name">因子</th><th data-field="ic">秩 IC</th><th data-field="hit">方向胜率</th><th data-field="n">样本月数</th></tr></thead>
-          <tbody data-draw="bt"></tbody>
+        <table data-source="layers" data-row-key="layer">
+          <thead><tr><th data-field="name">层</th><th data-field="score">当前打分</th><th data-field="weight">权重</th><th data-field="factors">包含因子</th></tr></thead>
+          <tbody data-draw="layers-tbl"></tbody>
         </table>
+      </div>
+      <p class="sub">两层打分走势</p>
+      <div class="fig short" data-draw="layers-chart" data-source="signals" role="img" aria-label="宏观层与产业层打分走势"></div>
+      <div class="legend"><span><i data-draw="lg-macro"></i>宏观层</span><span><i data-draw="lg-ind"></i>产业层</span></div>
+    </section>
+
+    <section class="card" id="leading">
+      <h2>领先指标红绿灯</h2>
+      <p class="muted">每个指标先按框架做变换（水平 / 3 个月变化 / 提前几个月），再和自己过去 5 年比（z 分数）：≥0.5 亮绿灯（利多），≤−0.5 亮红灯（利空）。"历史相关"是这个信号与之后 3 个月 PVC 涨跌的秩相关，正数说明方向用对了；产业指标来自新湖期货 PVC 周报，2022 年起，样本较短。</p>
+      <div class="tally" data-draw="lead-tally" data-source="leading"></div>
+      <div class="tw">
+        <table data-source="leading" data-row-key="key">
+          <thead data-draw="lead-head"></thead>
+          <tbody data-draw="lead-tbl"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="price-chart">
+      <h2>PVC 价格与模型综合打分</h2>
+      <p class="muted">上：PVC 主力合约月末收盘价；下：每月综合打分（绿=偏多，红=偏空）。鼠标指向查看当月数值与之后 3 个月实际涨跌。</p>
+      <div class="fig" data-draw="pricechart" data-source="signals" role="img" aria-label="PVC 价格折线与综合打分柱状图"></div>
+    </section>
+
+    <div class="row2">
+      <section class="card" id="factors-now">
+        <h2>当前各因子读数</h2>
+        <p class="muted">滚动 z 分数，正 = 偏多，负 = 偏空；右列为加权后对总分的贡献。</p>
+        <div class="fbars" data-draw="fbars" data-source="current"></div>
+      </section>
+      <section class="card" id="backtest">
+        <h2>回测：哪些因子真的有用</h2>
+        <p class="muted">秩 IC = 信号与未来 3 个月涨跌的排序相关；胜率 = 方向猜对的比例。IC 0.05–0.15 已算有效。</p>
+        <div class="tw">
+          <table data-source="backtest" data-row-key="factor">
+            <thead><tr><th data-field="name">因子</th><th data-field="ic">秩 IC</th><th data-field="hit">方向胜率</th><th data-field="n">样本月数</th></tr></thead>
+            <tbody data-draw="bt"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" id="heatmap">
+      <h2>因子热力图：近 72 个月</h2>
+      <p class="muted">每格是当月因子读数，绿偏多、红偏空，可以看出哪类力量在主导行情。</p>
+      <div class="fig heat" data-draw="heat" data-source="signals" role="img" aria-label="各因子近 72 个月读数热力图"></div>
+    </section>
+
+    <section class="card" id="strategy">
+      <h2>按打分做多/做空 vs 一直持有</h2>
+      <p class="muted">简单检验：每月末打分 &gt;0.1 做多、&lt;−0.1 做空，持有 1 个月，不计手续费与换月成本。期末净值：策略 <b data-draw="s-end" data-source="latest" data-field="strategy" data-row="0">—</b>，一直持有 <b data-draw="b-end" data-source="latest" data-field="buyhold" data-row="0">—</b>。</p>
+      <div class="fig short" data-draw="strat" data-source="signals" role="img" aria-label="策略净值与持有净值对比折线图"></div>
+      <div class="legend"><span><i style="background: var(--cds-chart-muted)"></i>一直持有 PVC</span><span><i data-draw="leg-strat"></i>按模型打分</span></div>
+    </section>
+  </div>
+
+  <div class="panel" data-panel="chain" role="tabpanel" hidden>
+    <section class="card" id="stage">
+      <h2>产业链利润走到哪一步</h2>
+      <p class="lede"><b data-draw="stg-month" data-source="stage" data-field="month">—</b> 处在 <b data-draw="stg-now" data-source="stage" data-field="stage">—</b>：<span data-draw="stg-desc" data-source="stage" data-field="desc">—</span>。趋势：<b data-draw="stg-trend" data-source="stage" data-field="trend">—</b>。</p>
+      <div class="steps" data-draw="stg-steps" data-source="stage"></div>
+      <p class="sub">每月所处阶段（2022 年起）</p>
+      <div class="strip" data-draw="stg-strip" data-source="stage" role="img" aria-label="每月产业链利润阶段色带"></div>
+      <div class="legend" data-draw="stg-legend"></div>
+      <div data-draw="stg-chart-wrap">
+        <p class="sub">PVC 两种工艺的利润（元/吨）</p>
+        <div class="fig short" data-draw="stg-chart" data-source="stage" role="img" aria-label="电石法与乙烯法 PVC 利润走势"></div>
+        <div class="legend"><span><i data-draw="lg-cp"></i>电石法（外购电石，西北/华北均值）</span><span><i data-draw="lg-ep"></i>乙烯法（华东）</span><span><i data-draw="lg-pp"></i>按产能 68:32 加权</span></div>
+      </div>
+      <p class="muted">判断规则：看边际产能（外购电石法）的利润——它成本最高，决定价格底部和复产节奏。利润 &gt; 0 → B；亏损且电石价在 2022 年以来的高位（分位 ≥ 50%）→ A；亏损、电石便宜且下游开工回升 → C；其余 → D。趋势看它的 3 个月变化（±50 元以内算持平）。乙烯法利润只作参考。</p>
+    </section>
+  </div>
+
+  <div class="panel" data-panel="upstream" role="tabpanel" hidden>
+    <section class="card" id="upstream">
+      <h2>上游成本传导：煤链（电石法）vs 油链（乙烯法）</h2>
+      <p class="lede">近 3 个月煤链 <b data-draw="u-coal3" data-source="up_now" data-field="chg3m" data-where="chain=coal">—</b>、油链 <b data-draw="u-oil3" data-source="up_now" data-field="chg3m" data-where="chain=oil">—</b>，PVC <b data-draw="u-pvc3" data-source="up_now" data-field="chg3m" data-where="chain=pvc">—</b>。历史上 PVC 与煤链<b>同月</b>涨跌相关 <b data-draw="u-c0" data-source="up_lags" data-field="coal_corr" data-where="lag=0">—</b>、与油链 <b data-draw="u-o0" data-source="up_lags" data-field="oil_corr" data-where="lag=0">—</b>，但上游涨跌对之后几个月的 PVC 几乎没有领先作用：成本是"同步推动"，不是"提前预告"。</p>
+      <p class="muted">国内 PVC 产能约 68% 是电石法（煤→兰炭+电→电石→PVC），约 32% 是乙烯法（原油→石脑油→乙烯→PVC）。煤链用焦炭+硅铁合成（两者和电石一样大量耗用兰炭与电力），油链用 WTI 原油。电石、乙烯本身没有免费的长历史价格。</p>
+      <div class="tw">
+        <table data-source="up_now" data-row-key="chain">
+          <thead><tr><th data-field="name">链条</th><th data-field="share">产能占比</th><th data-field="chg3m">近 3 月</th><th data-field="chg12m">近 12 月</th><th data-field="elasticity">弹性</th><th data-field="beta_now">近 36 月弹性</th><th data-field="r2">单独解释度 R²</th></tr></thead>
+          <tbody data-draw="up-tbl"></tbody>
+        </table>
+      </div>
+      <p class="muted">弹性 = 上游涨 1%，PVC 当月加次月平均跟涨多少 %（全样本回归，两条链同时放入）。R² = 只用这条链能解释 PVC 月度波动的比例。</p>
+
+      <div class="row3">
+        <div id="up-idx">
+          <p class="sub">走势对比（2014-08 = 1，对数刻度）</p>
+          <div class="fig short" data-draw="up-idx" data-source="up_series" role="img" aria-label="PVC、煤链、油链价格指数对比"></div>
+          <div class="legend"><span><i data-draw="lg-pvc"></i>PVC</span><span><i data-draw="lg-coal"></i>煤链</span><span><i data-draw="lg-oil"></i>油链</span></div>
+        </div>
+        <div id="up-lag">
+          <p class="sub">领先滞后：PVC 本月 vs 上游 k 个月前</p>
+          <div class="fig short" data-draw="up-lag" data-source="up_lags" role="img" aria-label="煤链与油链对 PVC 的领先滞后相关系数柱状图"></div>
+          <div class="legend"><span><i data-draw="lg-coal2"></i>煤链</span><span><i data-draw="lg-oil2"></i>油链</span></div>
+        </div>
+        <div id="up-beta">
+          <p class="sub">传导强度随时间变化（滚动 36 个月弹性）</p>
+          <div class="fig short" data-draw="up-beta" data-source="up_series" role="img" aria-label="煤链与油链对 PVC 的滚动弹性"></div>
+          <div class="legend"><span><i data-draw="lg-coal3"></i>煤链</span><span><i data-draw="lg-oil3"></i>油链</span></div>
+        </div>
+      </div>
+
+      <p class="sub" id="scenario">情景测算：如果上游这样变动，PVC 同期大约会怎样</p>
+      <div class="scen">
+        <div>
+          <label class="sl" for="sc-coal"><span class="lab"><span>煤链（焦炭/兰炭/电石）变动</span><b data-draw="sc-coal-v">—</b></span><input id="sc-coal" type="range" min="-30" max="30" step="1" value="10"></label>
+          <label class="sl" for="sc-oil"><span class="lab"><span>油链（原油/乙烯）变动</span><b data-draw="sc-oil-v">—</b></span><input id="sc-oil" type="range" min="-30" max="30" step="1" value="0"></label>
+        </div>
+        <div class="out">
+          <div class="muted">按历史弹性，PVC 同期约</div>
+          <div class="v" data-draw="sc-out">—</div>
+          <div class="muted">对应价格约 <b data-draw="sc-price">—</b> 元/吨。只算成本推动，不含需求和库存，且只适用于同期，不能当作提前预测。</div>
+        </div>
       </div>
     </section>
   </div>
 
-
-  <section class="card" id="upstream">
-    <h2>上游成本传导：煤链（电石法）vs 油链（乙烯法）</h2>
-    <p class="lede">近 3 个月煤链 <b data-draw="u-coal3" data-source="up_now" data-field="chg3m" data-where="chain=coal">—</b>、油链 <b data-draw="u-oil3" data-source="up_now" data-field="chg3m" data-where="chain=oil">—</b>，PVC <b data-draw="u-pvc3" data-source="up_now" data-field="chg3m" data-where="chain=pvc">—</b>。历史上 PVC 与煤链<b>同月</b>涨跌相关 <b data-draw="u-c0" data-source="up_lags" data-field="coal_corr" data-where="lag=0">—</b>、与油链 <b data-draw="u-o0" data-source="up_lags" data-field="oil_corr" data-where="lag=0">—</b>，但上游涨跌对之后几个月的 PVC 几乎没有领先作用：成本是"同步推动"，不是"提前预告"。</p>
-    <p class="muted">国内 PVC 产能约 68% 是电石法（煤→兰炭+电→电石→PVC），约 32% 是乙烯法（原油→石脑油→乙烯→PVC）。煤链用焦炭+硅铁合成（两者和电石一样大量耗用兰炭与电力），油链用 WTI 原油。电石、乙烯本身没有免费的长历史价格。</p>
-    <div class="tw">
-      <table data-source="up_now" data-row-key="chain">
-        <thead><tr><th data-field="name">链条</th><th data-field="share">产能占比</th><th data-field="chg3m">近 3 月</th><th data-field="chg12m">近 12 月</th><th data-field="elasticity">弹性</th><th data-field="beta_now">近 36 月弹性</th><th data-field="r2">单独解释度 R²</th></tr></thead>
-        <tbody data-draw="up-tbl"></tbody>
-      </table>
-    </div>
-    <p class="muted">弹性 = 上游涨 1%，PVC 当月加次月平均跟涨多少 %（全样本回归，两条链同时放入）。R² = 只用这条链能解释 PVC 月度波动的比例。</p>
-
-    <div class="row3">
-      <div id="up-idx">
-        <p class="sub">走势对比（2014-08 = 1，对数刻度）</p>
-        <div class="fig short" data-draw="up-idx" data-source="up_series" role="img" aria-label="PVC、煤链、油链价格指数对比"></div>
-        <div class="legend"><span><i data-draw="lg-pvc"></i>PVC</span><span><i data-draw="lg-coal"></i>煤链</span><span><i data-draw="lg-oil"></i>油链</span></div>
+  <div class="panel" data-panel="data" role="tabpanel" hidden>
+    <section class="card" id="status">
+      <h2>数据更新状态</h2>
+      <p class="muted">每个交易日自动抓取一次。抓取失败的数据源会沿用上一次的值；宏观数据按公布时间后移 1 个月。最近一次运行：<b data-draw="run-at" data-source="status" data-field="run_at" data-row="0">—</b>。</p>
+      <div class="tw">
+        <table data-source="status" data-row-key="key">
+          <thead><tr><th data-field="name">数据源</th><th data-field="last_month">最新月份</th><th data-field="ok">本次状态</th></tr></thead>
+          <tbody data-draw="status-tbl"></tbody>
+        </table>
       </div>
-      <div id="up-lag">
-        <p class="sub">领先滞后：PVC 本月 vs 上游 k 个月前</p>
-        <div class="fig short" data-draw="up-lag" data-source="up_lags" role="img" aria-label="煤链与油链对 PVC 的领先滞后相关系数柱状图"></div>
-        <div class="legend"><span><i data-draw="lg-coal2"></i>煤链</span><span><i data-draw="lg-oil2"></i>油链</span></div>
-      </div>
-      <div id="up-beta">
-        <p class="sub">传导强度随时间变化（滚动 36 个月弹性）</p>
-        <div class="fig short" data-draw="up-beta" data-source="up_series" role="img" aria-label="煤链与油链对 PVC 的滚动弹性"></div>
-        <div class="legend"><span><i data-draw="lg-coal3"></i>煤链</span><span><i data-draw="lg-oil3"></i>油链</span></div>
-      </div>
-    </div>
+    </section>
 
-    <p class="sub" id="scenario">情景测算：如果上游这样变动，PVC 同期大约会怎样</p>
-    <div class="scen">
-      <div>
-        <label class="sl" for="sc-coal"><span class="lab"><span>煤链（焦炭/兰炭/电石）变动</span><b data-draw="sc-coal-v">—</b></span><input id="sc-coal" type="range" min="-30" max="30" step="1" value="10"></label>
-        <label class="sl" for="sc-oil"><span class="lab"><span>油链（原油/乙烯）变动</span><b data-draw="sc-oil-v">—</b></span><input id="sc-oil" type="range" min="-30" max="30" step="1" value="0"></label>
-      </div>
-      <div class="out">
-        <div class="muted">按历史弹性，PVC 同期约</div>
-        <div class="v" data-draw="sc-out">—</div>
-        <div class="muted">对应价格约 <b data-draw="sc-price">—</b> 元/吨。只算成本推动，不含需求和库存，且只适用于同期，不能当作提前预测。</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="card" id="heatmap">
-    <h2>因子热力图：近 72 个月</h2>
-    <p class="muted">每格是当月因子读数，绿偏多、红偏空，可以看出哪类力量在主导行情。</p>
-    <div class="fig heat" data-draw="heat" data-source="signals" role="img" aria-label="各因子近 72 个月读数热力图"></div>
-  </section>
-
-  <section class="card" id="strategy">
-    <h2>按打分做多/做空 vs 一直持有</h2>
-    <p class="muted">简单检验：每月末打分 &gt;0.1 做多、&lt;−0.1 做空，持有 1 个月，不计手续费与换月成本。期末净值：策略 <b data-draw="s-end" data-source="latest" data-field="strategy" data-row="0">—</b>，一直持有 <b data-draw="b-end" data-source="latest" data-field="buyhold" data-row="0">—</b>。</p>
-    <div class="fig short" data-draw="strat" data-source="signals" role="img" aria-label="策略净值与持有净值对比折线图"></div>
-    <div class="legend"><span><i style="background: var(--cds-chart-muted)"></i>一直持有 PVC</span><span><i data-draw="leg-strat"></i>按模型打分</span></div>
-  </section>
-
-
-  <section class="card" id="status">
-    <h2>数据更新状态</h2>
-    <p class="muted">每个交易日自动抓取一次。抓取失败的数据源会沿用上一次的值；宏观数据按公布时间后移 1 个月。最近一次运行：<b data-draw="run-at" data-source="status" data-field="run_at" data-row="0">—</b>。</p>
-    <div class="tw">
-      <table data-source="status" data-row-key="key">
-        <thead><tr><th data-field="name">数据源</th><th data-field="last_month">最新月份</th><th data-field="ok">本次状态</th></tr></thead>
-        <tbody data-draw="status-tbl"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <details class="notes" id="method">
-    <summary>模型怎么算的（点开看）</summary>
-    <ul>
-      <li><b>流动性</b>：新增人民币贷款 12 个月累计的同比（领先 6 个月）+ M1−M2 剪刀差（领先 3 个月）+ 制造业 PMI。美元指数本次被限流没取到，未纳入。</li>
-      <li><b>周期</b>：对 PVC 对数价格去趋势后拟合 30–54 个月正弦周期（基钦周期），看未来 3 个月周期项的方向。每月只用当时已有数据拟合。</li>
-      <li><b>需求</b>：国房景气指数 12 个月变化（领先 3 个月）。地产是 PVC 最大下游。该指数在数据源只更新到 2025-12，最近几个月按中性处理。</li>
-      <li><b>供给</b>：PVC 整体开工率、电石开工率、电石法/乙烯法开工率（新湖期货周报，2022 年起）+ 氯碱 ECU 利润 + 烧碱价格，越高越偏空（烧碱赚钱时企业会顶着 PVC 亏损继续开工）。</li>
-      <li><b>产业链利润</b>：电石法外购利润的 3 个月变化 + 乙烯法利润（上月），越高越偏空：利润回升 → 复产 → 1–3 个月后供给压力。2022–2026 检验相关约 −0.5 / −0.4。</li>
-      <li><b>下游开工</b>：管材、型材、薄膜开工率均值的 3 个月变化（用上月），回升偏多。</li>
-      <li><b>资本开支</b>：固定资产投资当月同比的 3 个月均值，领先 6 个月。回测发现方向与"投资多=需求多"的直觉相反（投资高增之后半年 PVC 反而偏弱，更像"产能扩张"信号），这一点需要结合甲方的判断再定。</li>
-      <li><b>上游成本</b>：煤链 = 焦炭+硅铁月度涨跌平均，油链 = WTI 原油；按产能 68:32 合成 3 个月涨跌。回测显示它只和 PVC 同步、不领先（过去 3 个月成本上涨后，PVC 之后反而略偏弱），所以默认权重为 0，只作传导分析；滚动回归仍会自己学习它。</li>
-      <li><b>库存、仓单、出口</b>：新湖周报里有，但 2022 年以来方向与直觉相反、样本只有一个周期，暂时只在红绿灯表里"仅观察"，不参与打分。</li>
-      <li><b>估值</b>：电石法生产利润（PVC − 1.45×电石 − 1400）、PVC/焦炭、PVC/原油比价的历史分位，越低越看多。电石价 2022 年起来自新湖周报。</li>
-      <li><b>数据来源</b>：宏观来自东方财富；期货价格来自新浪；产业数据（开工、利润、电石、乙烯、下游、库存）引自新湖期货 PVC 烧碱周报（数据源 iFind/卓创/隆众/百川），版权归新湖期货，公开网页只展示模型信号。</li>
-      <li><b>情绪</b>：12−1 个月动量 + 生意社现货基差（现货升水 = 现货偏紧）。</li>
-      <li>宏观数据整体后移 1 个月以对齐公布时间，回测为样本外，避免"偷看未来"。</li>
-    </ul>
-  </details>
+    <details class="notes" id="method" open>
+      <summary>模型怎么算的（点开看）</summary>
+      <ul>
+        <li><b>流动性</b>：新增人民币贷款 12 个月累计的同比（领先 6 个月）+ M1−M2 剪刀差（领先 3 个月）+ 制造业 PMI。美元指数本次被限流没取到，未纳入。</li>
+        <li><b>周期</b>：对 PVC 对数价格去趋势后拟合 30–54 个月正弦周期（基钦周期），看未来 3 个月周期项的方向。每月只用当时已有数据拟合。</li>
+        <li><b>需求</b>：国房景气指数 12 个月变化（领先 3 个月）。地产是 PVC 最大下游。该指数在数据源只更新到 2025-12，最近几个月按中性处理。</li>
+        <li><b>供给</b>：PVC 整体开工率、电石开工率、电石法/乙烯法开工率（新湖期货周报，2022 年起）+ 氯碱 ECU 利润 + 烧碱价格，越高越偏空（烧碱赚钱时企业会顶着 PVC 亏损继续开工）。</li>
+        <li><b>产业链利润</b>：电石法外购利润的 3 个月变化 + 乙烯法利润（上月），越高越偏空：利润回升 → 复产 → 1–3 个月后供给压力。2022–2026 检验相关约 −0.5 / −0.4。</li>
+        <li><b>下游开工</b>：管材、型材、薄膜开工率均值的 3 个月变化（用上月），回升偏多。</li>
+        <li><b>资本开支</b>：固定资产投资当月同比的 3 个月均值，领先 6 个月。回测发现方向与"投资多=需求多"的直觉相反（投资高增之后半年 PVC 反而偏弱，更像"产能扩张"信号），这一点需要结合甲方的判断再定。</li>
+        <li><b>上游成本</b>：煤链 = 焦炭+硅铁月度涨跌平均，油链 = WTI 原油；按产能 68:32 合成 3 个月涨跌。回测显示它只和 PVC 同步、不领先（过去 3 个月成本上涨后，PVC 之后反而略偏弱），所以默认权重为 0，只作传导分析；滚动回归仍会自己学习它。</li>
+        <li><b>库存、仓单、出口</b>：新湖周报里有，但 2022 年以来方向与直觉相反、样本只有一个周期，暂时只在红绿灯表里"仅观察"，不参与打分。</li>
+        <li><b>估值</b>：电石法生产利润（PVC − 1.45×电石 − 1400）、PVC/焦炭、PVC/原油比价的历史分位，越低越看多。电石价 2022 年起来自新湖周报。</li>
+        <li><b>数据来源</b>：宏观来自东方财富；期货价格来自新浪；产业数据（开工、利润、电石、乙烯、下游、库存）引自新湖期货 PVC 烧碱周报（数据源 iFind/卓创/隆众/百川），版权归新湖期货，公开网页只展示模型信号。</li>
+        <li><b>情绪</b>：12−1 个月动量 + 生意社现货基差（现货升水 = 现货偏紧）。</li>
+        <li>宏观数据整体后移 1 个月以对齐公布时间，回测为样本外，避免"偷看未来"。</li>
+      </ul>
+    </details>
+  </div>
 </div>
 
 <script>
 {
+  // 隐藏页签里的元素宽度为 0, 先不画; 切换到该页签时再画 (见 showTab)
+  {
+    const _draw = dash.draw.bind(dash);
+    dash.draw = (name, fn) => fn ? _draw(name, (el) => { if (el.closest && el.closest(".panel[hidden]")) return; return fn(el); }) : _draw(name);
+  }
   const fmt0 = d3.format(",.0f");
   const pct = d3.format("+.1%");
   const sgn = d3.format("+.2f");
@@ -376,6 +484,168 @@ window.dash = (() => {
     return t;
   }
 
+
+  // ===== 菜单栏 =====
+  const TABS = ["overview", "daily", "weekly", "direction", "chain", "upstream", "data"];
+  let curTab = "overview";
+  try { const h = (location.hash || "").slice(1); if (TABS.includes(h)) curTab = h; } catch (e) { /* 预览环境没有 hash */ }
+  function showTab(t) {
+    curTab = t;
+    const root = document.querySelector(".pv");
+    root.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+    root.querySelectorAll(".panel").forEach((p) => { p.hidden = p.dataset.panel !== t; });
+    try { history.replaceState(null, "", "#" + t); } catch (e) { /* 忽略 */ }
+    // 隐藏时图表宽度为 0, 切换后重画本页的图
+    const names = new Set([...root.querySelectorAll(`.panel[data-panel="${t}"] [data-draw]`)].map((e) => e.dataset.draw));
+    names.forEach((n) => dash.draw(n));
+  }
+  dash.draw("tabs", (el) => {
+    if (!el.dataset.wired) {
+      el.dataset.wired = "1";
+      el.addEventListener("click", (ev) => { const b = ev.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
+      el.addEventListener("keydown", (ev) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(ev.key)) return;
+        const i = TABS.indexOf(curTab) + (ev.key === "ArrowRight" ? 1 : -1);
+        const t = TABS[(i + TABS.length) % TABS.length]; showTab(t); el.querySelector(`[data-tab="${t}"]`).focus();
+      });
+      document.querySelector(".pv").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-goto]"); if (b) { showTab(b.dataset.goto); window.scrollTo({ top: 0 }); } });
+      if (curTab !== "overview") showTab(curTab);
+    }
+  });
+
+  // ===== 总览: 三张结论卡 =====
+  const rowsOf = (id) => { const d = dash.data(id); return d.status === "ok" && d.data && d.data.length ? d.data : null; };
+  const lastOf = (id) => { const r = rowsOf(id); return r ? r[r.length - 1] : null; };
+  const setCls = (el, v) => { el.classList.remove("pos", "neg"); if (v) el.classList.add(v); };
+  const viewCls = (v) => (v === "偏多" || v === "偏强") ? "pos" : (v === "偏空" || v === "偏弱") ? "neg" : null;
+  dash.draw("v-3m", (el) => { const r = latest(); el.textContent = r ? r.view : "—"; setCls(el, r && viewCls(r.view)); });
+  dash.draw("v-3m-d", (el) => {
+    const r = latest(); const L = rowsOf("layers");
+    if (!r) { el.textContent = "—"; return; }
+    const g = (k) => { const x = L && L.find((y) => y.layer === k); return x ? sgn(x.score) : "—"; };
+    el.textContent = `综合打分 ${sgn(r.composite)}（宏观 ${g("macro")}，产业 ${g("industry")}），截至 ${r.month}`;
+  });
+  dash.draw("v-wk", (el) => { const r = lastOf("weekly"); el.textContent = r && r.view ? r.view : "—"; setCls(el, r && viewCls(r.view)); });
+  dash.draw("v-wk-d", (el) => {
+    const r = lastOf("weekly");
+    el.textContent = r ? `打分 ${sgn(r.score)}；历史 4 周胜率 ${d3.format(".0%")(r.s_hit4)}，同期一直看空可对 ${d3.format(".0%")(1 - r.s_base_up)}` : "—";
+  });
+  dash.draw("v-day", (el) => { const r = lastOf("daily"); el.textContent = r ? fmt0(r.close) : "—"; });
+  dash.draw("v-day-d", (el) => {
+    const r = lastOf("daily");
+    el.textContent = r ? `${r.date} 涨跌 ${r.ret == null ? "—" : pct(r.ret)}，持仓 ${r.oi_chg == null ? "—" : d3.format("+,.0f")(r.oi_chg)} 手。${r.alerts ? "提醒：" + r.alerts : "无异常提醒"}` : "—";
+  });
+
+  // ===== 今日盘面 =====
+  const lastWith = (rows, k) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null) return rows[i]; return null; };
+  const dput = (name, f) => dash.draw(name, (el) => { const rows = rowsOf("daily"); el.classList.remove("pos", "neg"); if (!rows) { el.textContent = "—"; return; } const [t, c] = f(rows); el.textContent = t; if (c) el.classList.add(c); });
+  dput("d-close", (R) => [fmt0(R[R.length - 1].close)]);
+  dput("d-close-s", (R) => { const r = R[R.length - 1]; return [`${r.date} ${r.ret == null ? "" : pct(r.ret)}`, r.ret > 0 ? "pos" : r.ret < 0 ? "neg" : null]; });
+  dput("d-oi", (R) => [fmt0(R[R.length - 1].oi)]);
+  dput("d-oi-s", (R) => { const r = R[R.length - 1]; return [`较前一日 ${r.oi_chg == null ? "—" : d3.format("+,.0f")(r.oi_chg)} 手`]; });
+  dput("d-basis", (R) => { const r = lastWith(R, "basis"); return [r ? d3.format("+,.0f")(r.basis) : "—", r && (r.basis > 0 ? "pos" : r.basis < 0 ? "neg" : null)]; });
+  dput("d-basis-s", (R) => { const r = lastWith(R, "basis"); return [r ? `截至 ${r.date}（生意社）` : "暂无"]; });
+  dput("d-spread", (R) => { const r = lastWith(R, "spread"); return [r ? d3.format("+,.0f")(r.spread) : "—"]; });
+  dput("d-spread-l", (R) => [`${R[R.length - 1].spread_name || "近远月"} 价差 (元/吨)`]);
+  dput("d-vol", (R) => { const r = lastWith(R, "vol20"); return [r ? d3.format(".0%")(r.vol20) : "—"]; });
+  dput("d-ma", (R) => { const r = R[R.length - 1]; if (r.ma20 == null || r.ma60 == null) return ["—"]; const a = r.close >= r.ma20 ? "高于" : "低于", b = r.close >= r.ma60 ? "高于" : "低于"; return [`价格${a} 20 日线、${b} 60 日线`]; });
+  dput("d-alert-now", (R) => { const r = R[R.length - 1]; return [r.alerts ? `${r.date}：${r.alerts}` : `${r.date}：各项变化都在正常范围内，没有异常。`, r.alerts ? "neg" : null]; });
+  dash.draw("lg-dclose", (el) => { el.style.background = dash.colors[0]; });
+  dash.draw("d-alerts", (el) => {
+    const rows = rowsOf("daily"); if (!rows) { el.replaceChildren(); return; }
+    const list = rows.filter((r) => r.alerts).slice(-15).reverse();
+    el.replaceChildren(...list.map((r) => {
+      const tr = document.createElement("tr"); tr.dataset.key = r.date;
+      for (const [t, c] of [[r.date], [fmt0(r.close)], [r.ret == null ? "—" : pct(r.ret), r.ret > 0 ? "pos" : r.ret < 0 ? "neg" : ""], [r.alerts, "note"]]) { const td = document.createElement("td"); td.textContent = t; if (c) td.className = c; tr.append(td); }
+      return tr;
+    }));
+  });
+  const parseD = d3.utcParse("%Y-%m-%d");
+  dash.draw("d-chart", (el) => {
+    const d = dash.data("daily"); if (d.status !== "ok") return failed(el, d);
+    el.replaceChildren();
+    const W = el.clientWidth; if (!W) return;
+    const H = 300, m = { l: 48, r: 12, t: 10, b: 24 };
+    const pts = d.data.map((r) => ({ ...r, t: parseD(r.date) }));
+    const x = d3.scaleUtc(d3.extent(pts, (p) => p.t), [m.l, W - m.r]);
+    const vals = pts.flatMap((p) => [p.close, p.ma20, p.ma60]).filter((v) => v != null);
+    const y = d3.scaleLinear(d3.extent(vals), [H - m.b, m.t]).nice();
+    const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", el.getAttribute("aria-label"));
+    svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5, ",.0f"));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 100))).tickFormat(d3.utcFormat("%Y-%m")));
+    for (const [k, dash_] of [["ma60", "6 3"], ["ma20", "3 3"]])
+      svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", "var(--cds-chart-muted)").attr("stroke-width", 1.2).attr("stroke-dasharray", dash_).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p[k])));
+    svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 2).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.close)));
+    svg.append("g").selectAll("circle").data(pts.filter((p) => p.alerts)).join("circle").attr("cx", (p) => x(p.t)).attr("cy", (p) => y(p.close)).attr("r", 3.5).style("fill", "var(--color-bad)");
+    const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
+    const tip = tipIn(el);
+    svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
+      .on("pointermove", (ev) => {
+        const [px] = d3.pointer(ev); const p = pts[d3.bisectCenter(pts.map((q) => +q.t), +x.invert(px))];
+        hover.attr("x1", x(p.t)).attr("x2", x(p.t)).attr("opacity", 1);
+        tip.hidden = false; tip.textContent = `${p.date}  收盘 ${fmt0(p.close)}  ${p.ret == null ? "" : pct(p.ret)}${p.alerts ? "  ⚠ " + p.alerts : ""}`;
+        const tw = tip.offsetWidth, tx = x(p.t) + 12; tip.style.left = Math.max(0, tx + tw > W ? x(p.t) - tw - 12 : tx) + "px"; tip.style.top = "6px";
+      })
+      .on("pointerleave", () => { tip.hidden = true; hover.attr("opacity", 0); });
+  });
+
+  // ===== 1–4 周节奏 =====
+  const wput = (name, f) => dash.draw(name, (el) => { const r = lastOf("weekly"); el.classList.remove("pos", "neg"); if (!r) { el.textContent = "—"; return; } const [t, c] = f(r); el.textContent = t; if (c) el.classList.add(c); });
+  wput("w-week", (r) => [r.week]);
+  wput("w-score", (r) => [sgn(r.score), r.score > 0 ? "pos" : r.score < 0 ? "neg" : null]);
+  wput("w-view", (r) => [r.view || "—", viewCls(r.view)]);
+  wput("w-honest", (r) => [`如实说明：滚动样本外回测中，模型给出方向 ${r.s_n} 次，之后 4 周方向猜对 ${d3.format(".0%")(r.s_hit4)}，下 1 周只对 ${d3.format(".0%")(r.s_hit1)}，打分与之后 4 周涨跌的相关只有 ${sgn(r.s_ic)}。同期 PVC 下跌的周占 ${d3.format(".0%")(1 - r.s_base_up)}，也就是说一直看空反而更准。所以这一档目前没有可靠的预测能力，只作节奏参考，方向请以 3 个月判断为准。`]);
+  dash.draw("lg-wclose", (el) => { el.style.background = dash.colors[0]; });
+  dash.draw("w-chart", (el) => {
+    const d = dash.data("weekly"); if (d.status !== "ok") return failed(el, d);
+    el.replaceChildren();
+    const W = el.clientWidth; if (!W) return;
+    const H = 320, m = { l: 48, r: 40, t: 10, b: 24 }, split = 190;
+    const pts = d.data.map((r) => ({ ...r, t: parseD(r.week) }));
+    const x = d3.scaleUtc(d3.extent(pts, (p) => p.t), [m.l, W - m.r]);
+    const y = d3.scaleLinear(d3.extent(pts, (p) => p.close), [split, m.t]).nice();
+    const ys = d3.scaleLinear([-3, 3], [H - m.b, split + 16]);
+    const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", el.getAttribute("aria-label"));
+    svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4, ",.0f"));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${W - m.r},0)`).call(d3.axisRight(ys).ticks(3, "+.0f"));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 100))).tickFormat(d3.utcFormat("%Y-%m")));
+    svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", ys(0)).attr("y2", ys(0)).style("stroke", "var(--cds-chart-reference)");
+    const bw = Math.max(1, (W - m.l - m.r) / pts.length - 1);
+    svg.append("g").selectAll("rect").data(pts.filter((p) => p.score != null)).join("rect")
+      .attr("x", (p) => x(p.t) - bw / 2).attr("width", bw).attr("y", (p) => Math.min(ys(0), ys(p.score))).attr("height", (p) => Math.abs(ys(p.score) - ys(0)))
+      .style("fill", (p) => p.view === "偏强" ? "var(--color-ok)" : p.view === "偏弱" ? "var(--color-bad)" : "var(--cds-chart-muted)");
+    svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 2).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.close)));
+    const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
+    const tip = tipIn(el);
+    svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
+      .on("pointermove", (ev) => {
+        const [px] = d3.pointer(ev); const p = pts[d3.bisectCenter(pts.map((q) => +q.t), +x.invert(px))];
+        hover.attr("x1", x(p.t)).attr("x2", x(p.t)).attr("opacity", 1);
+        tip.hidden = false; tip.textContent = `${p.week}  收盘 ${fmt0(p.close)}  打分 ${p.score == null ? "—" : sgn(p.score)} ${p.view || ""}  之后 4 周 ${p.fwd4 == null ? "—" : pct(p.fwd4)}`;
+        const tw = tip.offsetWidth, tx = x(p.t) + 12; tip.style.left = Math.max(0, tx + tw > W ? x(p.t) - tw - 12 : tx) + "px"; tip.style.top = "6px";
+      })
+      .on("pointerleave", () => { tip.hidden = true; hover.attr("opacity", 0); });
+  });
+  dash.draw("w-sig", (el) => {
+    const rows = rowsOf("weekly_sig"); if (!rows) { el.replaceChildren(); return; }
+    el.replaceChildren(...[...rows].sort((a, b) => Math.abs(b.contribution || 0) - Math.abs(a.contribution || 0)).map((r) => {
+      const tr = document.createElement("tr"); tr.dataset.key = r.key;
+      const f = (v) => v == null ? "—" : sgn(v), c = (v) => v == null || v === 0 ? "" : v > 0 ? "pos" : "neg";
+      for (const [t, k] of [[r.name, ""], [f(r.z), ""], [r.weight ? f(r.weight) : "不用", ""], [r.contribution == null ? "—" : d3.format("+.3f")(r.contribution), c(r.contribution)]]) { const td = document.createElement("td"); td.textContent = t; if (k) td.className = k; tr.append(td); }
+      return tr;
+    }));
+  });
+  dash.draw("w-rec", (el) => {
+    const rows = rowsOf("weekly"); if (!rows) { el.replaceChildren(); return; }
+    el.replaceChildren(...rows.filter((r) => r.view).slice(-12).reverse().map((r) => {
+      const tr = document.createElement("tr"); tr.dataset.key = r.week;
+      const res = r.hit == null ? (r.view === "中性" ? "不判断" : "待核对") : r.hit ? "✓ 对" : "✗ 错";
+      for (const [t, k] of [[r.week, ""], [r.view, viewCls(r.view) || ""], [r.fwd4 == null ? "—" : pct(r.fwd4), r.fwd4 > 0 ? "pos" : r.fwd4 < 0 ? "neg" : ""], [res, r.hit == null ? "" : r.hit ? "pos" : "neg"]]) { const td = document.createElement("td"); td.textContent = t; if (k) td.className = k; tr.append(td); }
+      return tr;
+    }));
+  });
 
   // ===== 领先指标红绿灯 =====
   const BADGE = { "利多": "b-bull", "利空": "b-bear", "中性": "b-flat" };
@@ -750,7 +1020,7 @@ window.dash = (() => {
 </footer>
 <script>
 {
-  const ids = ["signals", "backtest", "current", "up_series", "up_lags", "up_now", "layers", "status", "leading", "stage"];
+  const ids = ["signals", "backtest", "current", "up_series", "up_lags", "up_now", "layers", "status", "leading", "stage", "daily", "weekly", "weekly_sig"];
   Promise.all(ids.map((id) => fetch("data/" + id + ".json", { cache: "no-cache" })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((rows) => dash._set(id, rows))
