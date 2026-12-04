@@ -159,6 +159,16 @@ window.dash = (() => {
 .pv .verdict .d { font-size: 13px; color: var(--color-fg-muted); min-height: 2.6em; }
 .pv .verdict button { justify-self: start; appearance: none; border: 1px solid var(--color-border-line); background: none; color: var(--color-fg); font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; cursor: pointer; min-height: 32px; }
 .pv .warnbox { border-left: 3px solid var(--color-warn, #b26b00); padding: 8px 12px; background: color-mix(in srgb, var(--color-warn, #b26b00) 8%, transparent); border-radius: 4px; font-size: 14px; }
+.pv .hrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.pv .upd { margin: 0; font-size: 12px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pv .rpt { max-width: 860px; }
+.pv .rhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.pv .rsel { font-size: 13px; color: var(--color-fg-muted); display: flex; align-items: center; gap: 6px; }
+.pv .rsel select { font: inherit; color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 6px; padding: 4px 8px; min-height: 32px; }
+.pv .rbody h3 { font-size: 16px; font-weight: var(--cds-font-weight-medium); margin: 20px 0 6px; padding-top: 12px; border-top: 1px solid var(--color-border-line); }
+.pv .rbody h3:first-child { border-top: 0; padding-top: 0; margin-top: 12px; }
+.pv .rbody p { margin: 0 0 8px; font-size: 14px; line-height: 1.75; }
+.pv .rbody .concl p { font-size: 15px; }
 .pv .kpis.k7 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6em), 1fr)); }
 .pv .kpis.k7 .kpi { padding: var(--cds-pad-md, 12px); }
 .pv .kpis.k7 .kpi .v { font-size: clamp(22px, 2.4vw, 28px); }
@@ -176,13 +186,14 @@ window.dash = (() => {
 
 <div class="pv">
   <header id="head">
-    <h1>PVC 投研模型</h1>
+    <div class="hrow"><h1>PVC 投研模型</h1><p class="upd" data-draw="upd" data-source="daily" data-field="run_at">—</p></div>
     <p class="muted">三档看 PVC：3 个月方向（宏观 + 产业基本面）、1–4 周节奏（周度产业数据）、今日盘面（异常提醒）。借鉴洪灏"宏观定方向、产业定节奏"的思路。仅供研究，不构成投资建议。</p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="看板栏目" data-draw="tabs">
     <button role="tab" data-tab="overview" aria-selected="true">总览</button>
     <button role="tab" data-tab="daily" aria-selected="false">今日盘面</button>
+    <button role="tab" data-tab="report" aria-selected="false">日报</button>
     <button role="tab" data-tab="weekly" aria-selected="false">1–4 周节奏</button>
     <button role="tab" data-tab="direction" aria-selected="false">3 个月方向</button>
     <button role="tab" data-tab="chain" aria-selected="false">产业链</button>
@@ -273,6 +284,17 @@ window.dash = (() => {
         <h3 class="sub">最近 10 次</h3>
         <ul class="alist" data-draw="d-alerts" data-source="daily" data-field="alerts"></ul>
       </section>
+  </div>
+
+  <div class="panel" data-panel="report" role="tabpanel" hidden>
+    <section class="card rpt">
+      <div class="rhead">
+        <div><h2 data-draw="r-title" data-source="report" data-field="title">期现收盘日报</h2><p class="muted" data-draw="r-gen">—</p></div>
+        <label class="rsel">往期 <select data-draw="r-dates" aria-label="选择日报日期"></select></label>
+      </div>
+      <p class="muted" data-draw="r-sub" data-source="report" data-field="sub">—</p>
+      <div class="rbody" data-draw="r-body" data-source="report" data-field="body"></div>
+    </section>
   </div>
 
   <div class="panel" data-panel="weekly" role="tabpanel" hidden>
@@ -532,7 +554,7 @@ window.dash = (() => {
 
 
   // ===== 菜单栏 =====
-  const TABS = ["overview", "daily", "weekly", "direction", "chain", "upstream", "data"];
+  const TABS = ["overview", "daily", "report", "weekly", "direction", "chain", "upstream", "data"];
   let curTab = "overview";
   try { const h = (location.hash || "").slice(1); if (TABS.includes(h)) curTab = h; } catch (e) { /* 预览环境没有 hash */ }
   function showTab(t) {
@@ -624,6 +646,36 @@ window.dash = (() => {
     }
   });
   dash.draw("d-spread-h", (el) => { const r = lastOf("daily"); el.textContent = `主力−远月价差 · ${r && r.spread_name ? r.spread_name.replace(/V/g, "") : "—"}`; });
+  // ===== 右上角: 上次更新时间 =====
+  dash.draw("upd", (el) => {
+    const r = lastOf("daily"), rp = lastOf("report");
+    const t = (r && r.run_at) || (rp && rp.generated_at);
+    el.textContent = t ? `上次更新 ${t}（北京时间）` : "";
+  });
+
+  // ===== 日报 =====
+  let rptDate = null;
+  const rptRows = () => rowsOf("report") || [];
+  const rptDates = () => [...new Set(rptRows().map((r) => r.date))].sort().reverse();
+  const rptOf = () => { const ds = rptDates(); const d = rptDate && ds.includes(rptDate) ? rptDate : ds[0]; return rptRows().filter((r) => r.date === d).sort((a, b) => a.order - b.order); };
+  dash.draw("r-dates", (el) => {
+    const ds = rptDates(); const cur = rptDate && ds.includes(rptDate) ? rptDate : ds[0];
+    el.replaceChildren(...ds.map((d) => { const o = document.createElement("option"); o.value = d; o.textContent = d; o.selected = d === cur; return o; }));
+    if (!el.dataset.wired) { el.dataset.wired = "1"; el.addEventListener("change", () => { rptDate = el.value; ["r-title", "r-gen", "r-sub", "r-body"].forEach((n) => dash.draw(n)); }); }
+  });
+  dash.draw("r-title", (el) => { const s = rptOf(); el.textContent = s.length ? s[0].title : "期现收盘日报（暂无）"; });
+  dash.draw("r-gen", (el) => { const s = rptOf(); el.textContent = s.length ? `生成于 ${s[0].generated_at}（北京时间）` : ""; });
+  dash.draw("r-sub", (el) => { const s = rptOf(); el.textContent = s.length ? s[0].sub : ""; });
+  dash.draw("r-body", (el) => {
+    const s = rptOf(); el.replaceChildren();
+    for (const r of s) {
+      const h3 = document.createElement("h3"); h3.textContent = r.section; el.append(h3);
+      const box = document.createElement("div"); if (r.section === "结论") box.className = "concl";
+      for (const para of String(r.body || "").split("\n")) { if (!para.trim()) continue; const p = document.createElement("p"); p.textContent = para; box.append(p); }
+      el.append(box);
+    }
+  });
+
   dash.draw("lg-spot", (el) => { el.style.background = dash.colors[0]; });
   dash.draw("d-basis-c", (el) => {
     const d = dash.data("daily"); if (d.status !== "ok") return failed(el, d);
@@ -1214,7 +1266,7 @@ window.dash = (() => {
 </footer>
 <script>
 {
-  const ids = ["signals", "backtest", "current", "up_series", "up_lags", "up_now", "layers", "status", "leading", "stage", "daily", "weekly", "weekly_sig"];
+  const ids = ["signals", "backtest", "current", "up_series", "up_lags", "up_now", "layers", "status", "leading", "stage", "daily", "weekly", "weekly_sig", "report"];
   Promise.all(ids.map((id) => fetch("data/" + id + ".json", { cache: "no-cache" })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((rows) => dash._set(id, rows))
