@@ -208,7 +208,7 @@ window.dash = (() => {
     <section class="kpis">
       <div class="card kpi"><div class="l">主力收盘 (元/吨)</div><div class="v" data-draw="d-close" data-source="daily" data-field="close">—</div><div class="l" data-draw="d-close-s">—</div></div>
       <div class="card kpi"><div class="l">持仓 (手)</div><div class="v" data-draw="d-oi" data-source="daily" data-field="oi">—</div><div class="l" data-draw="d-oi-s">—</div></div>
-      <div class="card kpi"><div class="l">基差 = 现货 − 期货 (元/吨)</div><div class="v" data-draw="d-basis" data-source="daily" data-field="basis">—</div><div class="l" data-draw="d-basis-s">—</div></div>
+      <div class="card kpi"><div class="l">基差 (现货 − 期货)</div><div class="v" data-draw="d-basis" data-source="daily" data-field="basis_view">—</div><div class="l" data-draw="d-basis-s">—</div></div>
       <div class="card kpi"><div class="l" data-draw="d-spread-l">近远月价差 (元/吨)</div><div class="v" data-draw="d-spread" data-source="daily" data-field="spread">—</div><div class="l">负数 = 远月更贵（近月偏弱）</div></div>
       <div class="card kpi"><div class="l">20 日年化波动率</div><div class="v" data-draw="d-vol" data-source="daily" data-field="vol20">—</div><div class="l" data-draw="d-ma">—</div></div>
     </section>
@@ -543,8 +543,8 @@ window.dash = (() => {
   dput("d-close-s", (R) => { const r = R[R.length - 1]; return [`${r.date} ${r.ret == null ? "" : pct(r.ret)}`, r.ret > 0 ? "pos" : r.ret < 0 ? "neg" : null]; });
   dput("d-oi", (R) => [fmt0(R[R.length - 1].oi)]);
   dput("d-oi-s", (R) => { const r = R[R.length - 1]; return [`较前一日 ${r.oi_chg == null ? "—" : d3.format("+,.0f")(r.oi_chg)} 手`]; });
-  dput("d-basis", (R) => { const r = lastWith(R, "basis"); return [r ? d3.format("+,.0f")(r.basis) : "—", r && (r.basis > 0 ? "pos" : r.basis < 0 ? "neg" : null)]; });
-  dput("d-basis-s", (R) => { const r = lastWith(R, "basis"); return [r ? `截至 ${r.date}（生意社）` : "暂无"]; });
+  dput("d-basis", (R) => { const r = lastWith(R, "basis_view"); return [r ? r.basis_view : "—", r && (r.basis_view.includes("升水") ? "pos" : r.basis_view.includes("贴水") ? "neg" : null)]; });
+  dput("d-basis-s", (R) => { const r = lastWith(R, "basis_view"); return [r ? `截至 ${r.date}（新湖周报，每周更新）` : "暂无"]; });
   dput("d-spread", (R) => { const r = lastWith(R, "spread"); return [r ? d3.format("+,.0f")(r.spread) : "—"]; });
   dput("d-spread-l", (R) => [`${R[R.length - 1].spread_name || "近远月"} 价差 (元/吨)`]);
   dput("d-vol", (R) => { const r = lastWith(R, "vol20"); return [r ? d3.format(".0%")(r.vol20) : "—"]; });
