@@ -126,6 +126,21 @@ window.dash = (() => {
 .pv .sl b { font-variant-numeric: tabular-nums; }
 .pv .out .v { font-family: var(--font-anthropic-serif); font-size: clamp(30px, 4vw, 42px); font-variant-numeric: tabular-nums; line-height: 1.1; }
 .pv .neg { color: var(--color-bad); }
+.pv .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: var(--cds-font-weight-medium); border: 1px solid currentColor; }
+.pv .b-bull { color: var(--color-ok); }
+.pv .b-bear { color: var(--color-bad); }
+.pv .b-flat { color: var(--color-warn, #b26b00); }
+.pv .b-none { color: var(--color-fg-muted); }
+.pv td.note { text-align: left; white-space: normal; min-width: 16em; color: var(--color-fg-muted); }
+.pv .tally { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 10px 0 4px; font-size: 14px; }
+.pv .tally b { font-family: var(--font-anthropic-serif); font-size: 22px; font-weight: 400; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.pv .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: var(--cds-gap-md); }
+@media (max-width: 640px) { .pv .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pv .step { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 10px 12px; font-size: 13px; color: var(--color-fg-muted); }
+.pv .step b { display: block; color: var(--color-fg); font-size: 15px; margin-bottom: 2px; }
+.pv .step.on { border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, transparent); color: var(--color-fg); }
+.pv .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin-top: 6px; }
+.pv .strip span { height: 22px; border-radius: 2px; font-size: 10px; display: grid; place-items: center; color: #fff; }
 </style>
 
 <div class="pv">
@@ -142,6 +157,33 @@ window.dash = (() => {
     <div class="card kpi"><div class="l">对应 3 个月后价格 (元/吨)</div><div class="v" data-draw="k-target" data-source="latest" data-field="target_price" data-row="0">—</div></div>
   </section>
 
+
+  <section class="card" id="leading">
+    <h2>领先指标红绿灯</h2>
+    <p class="muted">每个指标先按框架做变换（水平 / 3 个月变化 / 提前几个月），再和自己过去 5 年比（z 分数）：≥0.5 亮绿灯（利多），≤−0.5 亮红灯（利空）。"历史相关"是这个信号与之后 3 个月 PVC 涨跌的秩相关，正数说明方向用对了；产业指标来自新湖期货 PVC 周报，2022 年起，样本较短。</p>
+    <div class="tally" data-draw="lead-tally" data-source="leading"></div>
+    <div class="tw">
+      <table data-source="leading" data-row-key="key">
+        <thead data-draw="lead-head"></thead>
+        <tbody data-draw="lead-tbl"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="stage">
+    <h2>产业链利润走到哪一步</h2>
+    <p class="lede"><b data-draw="stg-month" data-source="stage" data-field="month">—</b> 处在 <b data-draw="stg-now" data-source="stage" data-field="stage">—</b>：<span data-draw="stg-desc" data-source="stage" data-field="desc">—</span>。趋势：<b data-draw="stg-trend" data-source="stage" data-field="trend">—</b>。</p>
+    <div class="steps" data-draw="stg-steps" data-source="stage"></div>
+    <p class="sub">每月所处阶段（2022 年起）</p>
+    <div class="strip" data-draw="stg-strip" data-source="stage" role="img" aria-label="每月产业链利润阶段色带"></div>
+    <div class="legend" data-draw="stg-legend"></div>
+    <div data-draw="stg-chart-wrap">
+      <p class="sub">PVC 两种工艺的利润（元/吨）</p>
+      <div class="fig short" data-draw="stg-chart" data-source="stage" role="img" aria-label="电石法与乙烯法 PVC 利润走势"></div>
+      <div class="legend"><span><i data-draw="lg-cp"></i>电石法（外购电石，西北/华北均值）</span><span><i data-draw="lg-ep"></i>乙烯法（华东）</span><span><i data-draw="lg-pp"></i>按产能 68:32 加权</span></div>
+    </div>
+    <p class="muted">判断规则：看边际产能（外购电石法）的利润——它成本最高，决定价格底部和复产节奏。利润 &gt; 0 → B；亏损且电石价在 2022 年以来的高位（分位 ≥ 50%）→ A；亏损、电石便宜且下游开工回升 → C；其余 → D。趋势看它的 3 个月变化（±50 元以内算持平）。乙烯法利润只作参考。</p>
+  </section>
 
   <section class="card" id="layers">
     <h2>两层打分：宏观定方向，产业定节奏</h2>
@@ -257,12 +299,14 @@ window.dash = (() => {
       <li><b>流动性</b>：新增人民币贷款 12 个月累计的同比（领先 6 个月）+ M1−M2 剪刀差（领先 3 个月）+ 制造业 PMI。美元指数本次被限流没取到，未纳入。</li>
       <li><b>周期</b>：对 PVC 对数价格去趋势后拟合 30–54 个月正弦周期（基钦周期），看未来 3 个月周期项的方向。每月只用当时已有数据拟合。</li>
       <li><b>需求</b>：国房景气指数 12 个月变化（领先 3 个月）。地产是 PVC 最大下游。该指数在数据源只更新到 2025-12，最近几个月按中性处理。</li>
-      <li><b>供给</b>：只有烧碱期货价格（2023 年起），烧碱越贵，氯碱厂越愿意亏着生产 PVC。数据太短，本次未参与加权。</li>
+      <li><b>供给</b>：PVC 整体开工率、电石开工率、电石法/乙烯法开工率（新湖期货周报，2022 年起）+ 氯碱 ECU 利润 + 烧碱价格，越高越偏空（烧碱赚钱时企业会顶着 PVC 亏损继续开工）。</li>
+      <li><b>产业链利润</b>：电石法外购利润的 3 个月变化 + 乙烯法利润（上月），越高越偏空：利润回升 → 复产 → 1–3 个月后供给压力。2022–2026 检验相关约 −0.5 / −0.4。</li>
+      <li><b>下游开工</b>：管材、型材、薄膜开工率均值的 3 个月变化（用上月），回升偏多。</li>
       <li><b>资本开支</b>：固定资产投资当月同比的 3 个月均值，领先 6 个月。回测发现方向与"投资多=需求多"的直觉相反（投资高增之后半年 PVC 反而偏弱，更像"产能扩张"信号），这一点需要结合甲方的判断再定。</li>
       <li><b>上游成本</b>：煤链 = 焦炭+硅铁月度涨跌平均，油链 = WTI 原油；按产能 68:32 合成 3 个月涨跌。回测显示它只和 PVC 同步、不领先（过去 3 个月成本上涨后，PVC 之后反而略偏弱），所以默认权重为 0，只作传导分析；滚动回归仍会自己学习它。</li>
-      <li><b>上游开工</b>：电石开工率、电石法/乙烯法 PVC 开工率没有免费公开的长历史数据。模板里已留好字段（carbide_op、carbide_route_op、ethylene_route_op），填入隆众或卓创数据后会自动进入供给因子（开工越高越偏空）。</li>
-      <li><b>库存</b>：公开渠道没有长历史的 PVC 社会库存，本次缺失；可接入隆众或卓创数据补上。</li>
-      <li><b>估值</b>：PVC/焦炭、PVC/原油比价的历史分位（电石价格无公开长序列，用焦炭作为煤化工成本代理）。比价越低越看多。</li>
+      <li><b>库存、仓单、出口</b>：新湖周报里有，但 2022 年以来方向与直觉相反、样本只有一个周期，暂时只在红绿灯表里"仅观察"，不参与打分。</li>
+      <li><b>估值</b>：电石法生产利润（PVC − 1.45×电石 − 1400）、PVC/焦炭、PVC/原油比价的历史分位，越低越看多。电石价 2022 年起来自新湖周报。</li>
+      <li><b>数据来源</b>：宏观来自东方财富；期货价格来自新浪；产业数据（开工、利润、电石、乙烯、下游、库存）引自新湖期货 PVC 烧碱周报（数据源 iFind/卓创/隆众/百川），版权归新湖期货，公开网页只展示模型信号。</li>
       <li><b>情绪</b>：12−1 个月动量 + 生意社现货基差（现货升水 = 现货偏紧）。</li>
       <li>宏观数据整体后移 1 个月以对齐公布时间，回测为样本外，避免"偷看未来"。</li>
     </ul>
@@ -333,6 +377,96 @@ window.dash = (() => {
   }
 
 
+  // ===== 领先指标红绿灯 =====
+  const BADGE = { "利多": "b-bull", "利空": "b-bear", "中性": "b-flat" };
+  const badge = (t) => { const b = document.createElement("span"); b.className = "badge " + (BADGE[t] || "b-none"); b.textContent = t; return b; };
+  const leadRows = () => { const d = dash.data("leading"); return d.status === "ok" ? d.data : null; };
+  const hasVal = (rows) => rows.some((r) => r.value != null);
+  dash.draw("lead-tally", (el) => {
+    const rows = leadRows(); el.replaceChildren();
+    if (!rows) return;
+    const lit = rows.filter((r) => BADGE[r.signal]);
+    const c = (t) => lit.filter((r) => r.signal === t).length;
+    for (const [t, cls] of [["利多", "pos"], ["利空", "neg"], ["中性", ""]]) {
+      const s = document.createElement("span"); const b = document.createElement("b"); b.textContent = c(t); if (cls) b.className = cls;
+      s.append(b, `盏${t}`); el.append(s);
+    }
+    for (const g of ["宏观", "上游", "产业"]) {
+      const zs = lit.filter((r) => r.group === g && r.z != null).map((r) => r.z);
+      if (!zs.length) continue;
+      const m = d3.mean(zs); const s = document.createElement("span");
+      s.append(`${g}平均 `); const b = document.createElement("b"); b.style.fontSize = "18px"; b.textContent = sgn(m); b.className = m > 0 ? "pos" : m < 0 ? "neg" : ""; s.append(b); el.append(s);
+    }
+  });
+  dash.draw("lead-head", (el) => {
+    const rows = leadRows() || [];
+    const cols = [["name", "指标"], ["group", "类别"], ["signal", "信号"], ["z", "z 分数"], ...(hasVal(rows) ? [["value", "最新值"]] : []), ["ic", "历史相关"], ["asof", "数据截至"], ["note", "怎么读"]];
+    const tr = document.createElement("tr");
+    for (const [f, t] of cols) { const th = document.createElement("th"); th.dataset.field = f; th.textContent = t; tr.append(th); }
+    el.replaceChildren(tr);
+  });
+  dash.draw("lead-tbl", (el) => {
+    const rows = leadRows();
+    if (!rows) { el.replaceChildren(); return; }
+    const showV = hasVal(rows);
+    const order = { "宏观": 0, "上游": 1, "产业": 2, "观察": 3 };
+    const sorted = [...rows].sort((a, b) => order[a.group] - order[b.group]);
+    el.replaceChildren(...sorted.map((r) => {
+      const tr = document.createElement("tr"); tr.dataset.key = r.key;
+      const td = (t, cls) => { const c = document.createElement("td"); if (t instanceof Node) c.append(t); else c.textContent = t; if (cls) c.className = cls; tr.append(c); return c; };
+      td(r.name); td(r.group); td(badge(r.signal));
+      td(r.z == null ? "—" : sgn(r.z), r.z == null ? "" : r.z > 0 ? "pos" : r.z < 0 ? "neg" : "");
+      if (showV) td(r.value == null ? "—" : Math.abs(r.value) >= 1000 ? fmt0(r.value) : d3.format(",.2f")(r.value));
+      td(r.ic == null ? "—" : sgn(r.ic), r.ic == null ? "" : r.ic > 0 ? "pos" : "neg");
+      td(r.asof || "—"); td(r.note || "", "note");
+      return tr;
+    }));
+  });
+
+  // ===== 产业链利润阶段 =====
+  const STG = { A: ["A 利润在上游", "电石/兰炭赚钱，PVC 亏损 → 减产去库，偏支撑"], B: ["B 利润在 PVC", "PVC 赚钱 → 提负荷，2–3 个月后供给压力"],
+                C: ["C 利润在下游", "原料便宜、制品开工回升，需求托底"], D: ["D 全链条亏损", "去产能阶段，往往接近底部"] };
+  const STC = { A: "var(--series-2)", B: "var(--color-bad)", C: "var(--color-ok)", D: "var(--series-3)" };
+  const stRows = () => { const d = dash.data("stage"); return d.status === "ok" && d.data.length ? d.data : null; };
+  const stLast = () => { const r = stRows(); return r ? r[r.length - 1] : null; };
+  dash.draw("stg-month", (el) => { const r = stLast(); el.textContent = r ? r.month : "—"; });
+  dash.draw("stg-now", (el) => { const r = stLast(); el.textContent = r ? STG[r.stage][0] : "—"; });
+  dash.draw("stg-desc", (el) => { const r = stLast(); el.textContent = r ? r.desc : "—"; });
+  dash.draw("stg-trend", (el) => { const r = stLast(); el.textContent = r && r.trend ? r.trend : "—"; });
+  dash.draw("stg-steps", (el) => {
+    const r = stLast();
+    el.replaceChildren(...Object.entries(STG).map(([k, [t, d]]) => {
+      const div = document.createElement("div"); div.className = "step" + (r && r.stage === k ? " on" : "");
+      const b = document.createElement("b"); b.textContent = t; b.style.borderLeft = `4px solid ${STC[k]}`; b.style.paddingLeft = "6px";
+      div.append(b, d); return div;
+    }));
+  });
+  dash.draw("stg-strip", (el) => {
+    const rows = stRows(); el.replaceChildren();
+    if (!rows) return;
+    const tip = tipIn(el);
+    for (const r of rows) {
+      const s = document.createElement("span"); s.style.background = STC[r.stage];
+      if (r.month.endsWith("-01")) s.textContent = r.month.slice(2, 4);
+      s.addEventListener("pointerenter", () => { tip.hidden = false; tip.textContent = `${r.month} · ${STG[r.stage][0]}${r.trend ? " · " + r.trend : ""}`; tip.style.left = Math.min(s.offsetLeft, el.clientWidth - tip.offsetWidth) + "px"; tip.style.top = "-30px"; });
+      s.addEventListener("pointerleave", () => { tip.hidden = true; });
+      el.append(s);
+    }
+    el.style.position = "relative";
+  });
+  dash.draw("stg-legend", (el) => {
+    el.replaceChildren(...Object.entries(STG).map(([k, [t]]) => { const s = document.createElement("span"); const i = document.createElement("i"); i.style.background = STC[k]; i.style.height = "10px"; s.append(i, t); return s; }));
+  });
+  const C_CP = () => dash.colors[1], C_EP = () => dash.colors[2], C_PP = () => dash.colors[0];
+  for (const [n, f] of [["lg-cp", C_CP], ["lg-ep", C_EP], ["lg-pp", C_PP]]) dash.draw(n, (el) => { el.style.background = f(); });
+  dash.draw("stg-chart-wrap", (el) => { const r = stRows(); el.hidden = !(r && r.some((x) => x.pvc_profit != null)); });
+  dash.draw("stg-chart", (el) => {
+    const d = dash.data("stage");
+    if (d.status !== "ok") return failed(el, d);
+    if (!d.data.some((x) => x.pvc_profit != null)) { el.replaceChildren(); return; }
+    lineChart(el, d.data, [["carbide_route_profit", C_CP, 1.6, "电石法"], ["ethylene_route_profit", C_EP, 1.6, "乙烯法"], ["pvc_profit", C_PP, 2.4, "加权"]], { ref: 0, fmt: ",.0f" });
+  });
+
   // ===== 上游 =====
   const C_PVC = () => dash.colors[0], C_COAL = () => dash.colors[1], C_OIL = () => dash.colors[2];
   const upRow = (chain) => { const d = dash.data("up_now"); return d.status === "ok" ? d.data.find((r) => r.chain === chain) : null; };
@@ -367,7 +501,7 @@ window.dash = (() => {
     const y = (opts.log ? d3.scaleLog() : d3.scaleLinear()).domain(d3.extent(vals)).range([H - m.b, m.t]).nice();
     const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", el.getAttribute("aria-label"));
     svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(""));
-    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4, opts.log ? ".1f" : ".1f"));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4, opts.fmt || ".1f"));
     svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(d3.utcFormat("%Y")));
     if (opts.ref != null) svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(opts.ref)).attr("y2", y(opts.ref)).style("stroke", "var(--cds-chart-reference)");
     for (const [k, col, w] of keys)
@@ -616,7 +750,7 @@ window.dash = (() => {
 </footer>
 <script>
 {
-  const ids = ["signals", "backtest", "current", "up_series", "up_lags", "up_now", "layers", "status"];
+  const ids = ["signals", "backtest", "current", "up_series", "up_lags", "up_now", "layers", "status", "leading", "stage"];
   Promise.all(ids.map((id) => fetch("data/" + id + ".json", { cache: "no-cache" })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((rows) => dash._set(id, rows))
