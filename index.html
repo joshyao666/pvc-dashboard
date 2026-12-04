@@ -115,7 +115,10 @@ window.dash = (() => {
 .pv .err { color: var(--color-bad); font-size: 13px; }
 .pv .notes { font-size: 14px; }
 .pv .notes li { margin-bottom: 4px; }
-.pv .pos { color: var(--color-ok); }
+.pv { --up: var(--color-bad); --down: var(--color-ok); --alert: var(--color-warn, #b26b00); }   /* 国内习惯: 红涨绿跌 */
+.pv .pos { color: var(--up); }
+.pv .warn { color: var(--alert); }
+.pv .good { color: var(--color-ok); }
 .pv .row3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--cds-gap-lg); }
 .pv .sub { margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
 .pv .scen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: center; margin-top: var(--cds-gap-md); }
@@ -125,10 +128,10 @@ window.dash = (() => {
 .pv .sl .lab { display: flex; justify-content: space-between; gap: 8px; }
 .pv .sl b { font-variant-numeric: tabular-nums; }
 .pv .out .v { font-family: var(--font-anthropic-serif); font-size: clamp(30px, 4vw, 42px); font-variant-numeric: tabular-nums; line-height: 1.1; }
-.pv .neg { color: var(--color-bad); }
+.pv .neg { color: var(--down); }
 .pv .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: var(--cds-font-weight-medium); border: 1px solid currentColor; }
-.pv .b-bull { color: var(--color-ok); }
-.pv .b-bear { color: var(--color-bad); }
+.pv .b-bull { color: var(--up); }
+.pv .b-bear { color: var(--down); }
 .pv .b-flat { color: var(--color-warn, #b26b00); }
 .pv .b-none { color: var(--color-fg-muted); }
 .pv td.note { text-align: left; white-space: normal; min-width: 16em; color: var(--color-fg-muted); }
@@ -242,7 +245,7 @@ window.dash = (() => {
     </section>
     <section class="card">
       <h2>近 60 个交易日 K 线</h2>
-      <p class="muted">上图为 K 线（与全站一致：绿涨红跌）与 20 日均线，下图为成交量（柱）与持仓（线）。鼠标指向看当天开高低收、增减仓类型。</p>
+      <p class="muted">上图为 K 线（红涨绿跌）与 20 日均线，下图为成交量（柱）与持仓（线）。鼠标指向看当天开高低收、增减仓类型。</p>
       <div class="fig kfig" data-draw="d-kline" data-source="daily" role="img" aria-label="PVC 主力近 60 个交易日 K 线、成交量与持仓"></div>
     </section>
     <section class="row2">
@@ -260,9 +263,9 @@ window.dash = (() => {
     </section>
     <section class="card">
       <h2>近一年主力价格</h2>
-      <p class="muted">折线为收盘价，虚线为 20 日、60 日均线，红点为出现异常提醒的交易日（鼠标指向查看）。</p>
+      <p class="muted">折线为收盘价，虚线为 20 日、60 日均线，橙点为出现异常提醒的交易日（鼠标指向查看）。</p>
       <div class="fig" data-draw="d-chart" data-source="daily" role="img" aria-label="PVC 主力近一年收盘价、均线与异常提醒"></div>
-      <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--cds-chart-muted)"></i>20 日 / 60 日均线</span><span><i style="background: var(--color-bad); height: 8px; width: 8px; border-radius: 50%"></i>异常提醒</span></div>
+      <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--cds-chart-muted)"></i>20 日 / 60 日均线</span><span><i style="background: var(--alert); height: 8px; width: 8px; border-radius: 50%"></i>异常提醒</span></div>
     </section>
   </div>
 
@@ -276,7 +279,7 @@ window.dash = (() => {
     <section class="card">
       <h2>周度打分与价格</h2>
       <div class="fig" data-draw="w-chart" data-source="weekly" role="img" aria-label="周度节奏打分柱状图与 PVC 周收盘价"></div>
-      <div class="legend"><span><i data-draw="lg-wclose"></i>周收盘价</span><span><i style="background: var(--color-ok)"></i>偏强打分</span><span><i style="background: var(--color-bad)"></i>偏弱打分</span></div>
+      <div class="legend"><span><i data-draw="lg-wclose"></i>周收盘价</span><span><i style="background: var(--up)"></i>偏强打分</span><span><i style="background: var(--down)"></i>偏弱打分</span></div>
     </section>
     <div class="row2">
       <section class="card">
@@ -465,8 +468,8 @@ window.dash = (() => {
   const sgn = d3.format("+.2f");
   const parseM = d3.utcParse("%Y-%m");
   const fmtM = d3.utcFormat("%Y-%m");
-  const posC = "var(--color-ok)";
-  const negC = "var(--color-bad)";
+  const posC = "var(--up)";     // 红涨绿跌
+  const negC = "var(--down)";
 
   dash.calc("latest", {
     title: "最新一期读数",
@@ -575,7 +578,7 @@ window.dash = (() => {
 
   // ===== 今日盘面 =====
   const lastWith = (rows, k) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null) return rows[i]; return null; };
-  const dput = (name, f) => dash.draw(name, (el) => { const rows = rowsOf("daily"); el.classList.remove("pos", "neg"); if (!rows) { el.textContent = "—"; return; } const [t, c] = f(rows); el.textContent = t; if (c) el.classList.add(c); });
+  const dput = (name, f) => dash.draw(name, (el) => { const rows = rowsOf("daily"); el.classList.remove("pos", "neg", "warn"); if (!rows) { el.textContent = "—"; return; } const [t, c] = f(rows); el.textContent = t; if (c) el.classList.add(c); });
   dput("d-close", (R) => [fmt0(R[R.length - 1].close)]);
   dput("d-close-s", (R) => { const r = R[R.length - 1]; return [`${r.date} ${r.ret == null ? "" : pct(r.ret)}`, r.ret > 0 ? "pos" : r.ret < 0 ? "neg" : null]; });
   dput("d-oi", (R) => [fmt0(R[R.length - 1].oi)]);
@@ -586,7 +589,7 @@ window.dash = (() => {
   dput("d-spread-l", (R) => [`${R[R.length - 1].spread_name || "近远月"} 价差 (元/吨)`]);
   dput("d-vol", (R) => { const r = lastWith(R, "vol20"); return [r ? d3.format(".0%")(r.vol20) : "—"]; });
   dput("d-ma", (R) => { const r = R[R.length - 1]; if (r.ma20 == null || r.ma60 == null) return ["—"]; const a = r.close >= r.ma20 ? "高于" : "低于", b = r.close >= r.ma60 ? "高于" : "低于"; return [`价格${a} 20 日线、${b} 60 日线`]; });
-  dput("d-alert-now", (R) => { const r = R[R.length - 1]; return [r.alerts ? `${r.date}：${r.alerts}` : `${r.date}：各项变化都在正常范围内，没有异常。`, r.alerts ? "neg" : null]; });
+  dput("d-alert-now", (R) => { const r = R[R.length - 1]; return [r.alerts ? `${r.date}：${r.alerts}` : `${r.date}：各项变化都在正常范围内，没有异常。`, r.alerts ? "warn" : null]; });
   dash.draw("lg-dclose", (el) => { el.style.background = dash.colors[0]; });
   dash.draw("d-alerts", (el) => {
     const rows = rowsOf("daily"); if (!rows) { el.replaceChildren(); return; }
@@ -604,7 +607,11 @@ window.dash = (() => {
   dash.draw("d-analysis", (el) => {
     const r = lastOf("daily"); el.replaceChildren();
     if (!r || !r.analysis) { el.textContent = "—"; return; }
-    for (const line of r.analysis) {
+    // 看板运行时会把列表存成 JSON 文本; 兼容 列表 / JSON 文本 / 换行分隔的文本
+    let lines = r.analysis;
+    if (typeof lines === "string") { try { lines = JSON.parse(lines); } catch (e) { lines = lines.split("\n"); } }
+    if (!Array.isArray(lines)) lines = [String(lines)];
+    for (const line of lines.filter(Boolean)) {
       const li = document.createElement("li"); const i = line.indexOf("：");
       if (i > 0) { const b = document.createElement("b"); b.textContent = line.slice(0, i + 1); li.append(b, line.slice(i + 1)); } else li.textContent = line;
       el.append(li);
@@ -677,7 +684,7 @@ window.dash = (() => {
     svg.append("g").attr("class", "axis").attr("transform", `translate(${W - m.r},0)`).call(d3.axisRight(yo).ticks(2, "~s"));
     const step = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.floor(W / 80))));
     svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(pts.map((p) => p.date).filter((_, i) => i % step === 0)).tickFormat((s) => s.slice(5)));
-    const up = "var(--color-ok)", dn = "var(--color-bad)";   // 与全站一致: 绿涨红跌
+    const up = "var(--up)", dn = "var(--down)";   // 红涨绿跌
     const col = (p) => p.close >= p.open ? up : dn;
     const cx = (p) => x(p.date) + x.bandwidth() / 2;
     svg.append("g").selectAll("line").data(pts).join("line").attr("x1", cx).attr("x2", cx).attr("y1", (p) => y(p.high)).attr("y2", (p) => y(p.low)).style("stroke", col);
@@ -714,7 +721,7 @@ window.dash = (() => {
     for (const [k, dash_] of [["ma60", "6 3"], ["ma20", "3 3"]])
       svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", "var(--cds-chart-muted)").attr("stroke-width", 1.2).attr("stroke-dasharray", dash_).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p[k])));
     svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 2).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.close)));
-    svg.append("g").selectAll("circle").data(pts.filter((p) => p.alerts)).join("circle").attr("cx", (p) => x(p.t)).attr("cy", (p) => y(p.close)).attr("r", 3.5).style("fill", "var(--color-bad)");
+    svg.append("g").selectAll("circle").data(pts.filter((p) => p.alerts)).join("circle").attr("cx", (p) => x(p.t)).attr("cy", (p) => y(p.close)).attr("r", 3.5).style("fill", "var(--alert)");
     const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
     const tip = tipIn(el);
     svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
@@ -752,7 +759,7 @@ window.dash = (() => {
     const bw = Math.max(1, (W - m.l - m.r) / pts.length - 1);
     svg.append("g").selectAll("rect").data(pts.filter((p) => p.score != null)).join("rect")
       .attr("x", (p) => x(p.t) - bw / 2).attr("width", bw).attr("y", (p) => Math.min(ys(0), ys(p.score))).attr("height", (p) => Math.abs(ys(p.score) - ys(0)))
-      .style("fill", (p) => p.view === "偏强" ? "var(--color-ok)" : p.view === "偏弱" ? "var(--color-bad)" : "var(--cds-chart-muted)");
+      .style("fill", (p) => p.view === "偏强" ? "var(--up)" : p.view === "偏弱" ? "var(--down)" : "var(--cds-chart-muted)");
     svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 2).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.close)));
     const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
     const tip = tipIn(el);
@@ -779,7 +786,7 @@ window.dash = (() => {
     el.replaceChildren(...rows.filter((r) => r.view).slice(-12).reverse().map((r) => {
       const tr = document.createElement("tr"); tr.dataset.key = r.week;
       const res = r.hit == null ? (r.view === "中性" ? "不判断" : "待核对") : r.hit ? "✓ 对" : "✗ 错";
-      for (const [t, k] of [[r.week, ""], [r.view, viewCls(r.view) || ""], [r.fwd4 == null ? "—" : pct(r.fwd4), r.fwd4 > 0 ? "pos" : r.fwd4 < 0 ? "neg" : ""], [res, r.hit == null ? "" : r.hit ? "pos" : "neg"]]) { const td = document.createElement("td"); td.textContent = t; if (k) td.className = k; tr.append(td); }
+      for (const [t, k] of [[r.week, ""], [r.view, viewCls(r.view) || ""], [r.fwd4 == null ? "—" : pct(r.fwd4), r.fwd4 > 0 ? "pos" : r.fwd4 < 0 ? "neg" : ""], [res, r.hit == null ? "" : r.hit ? "good" : "warn"]]) { const td = document.createElement("td"); td.textContent = t; if (k) td.className = k; tr.append(td); }
       return tr;
     }));
   });
@@ -996,7 +1003,7 @@ window.dash = (() => {
     if (d.status !== "ok") { el.replaceChildren(); return; }
     el.replaceChildren(...d.data.map((r) => {
       const tr = document.createElement("tr"); tr.dataset.key = r.key;
-      for (const [t, bad] of [[r.name], [r.last_month || "—"], [r.ok, r.ok !== "正常"]]) { const td = document.createElement("td"); td.textContent = t; if (bad) td.className = "neg"; tr.append(td); }
+      for (const [t, bad] of [[r.name], [r.last_month || "—"], [r.ok, r.ok !== "正常"]]) { const td = document.createElement("td"); td.textContent = t; if (bad) td.className = "warn"; tr.append(td); }
       return tr;
     }));
   });
