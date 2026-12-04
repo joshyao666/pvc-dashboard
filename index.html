@@ -167,7 +167,8 @@ window.dash = (() => {
 .pv .rsel select { font: inherit; color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 6px; padding: 4px 8px; min-height: 32px; }
 .pv .rbody h3 { font-size: 16px; font-weight: var(--cds-font-weight-medium); margin: 20px 0 6px; padding-top: 12px; border-top: 1px solid var(--color-border-line); }
 .pv .rbody h3:first-child { border-top: 0; padding-top: 0; margin-top: 12px; }
-.pv .rbody p { margin: 0 0 8px; font-size: 14px; line-height: 1.75; }
+.pv .rbody p { margin: 0 0 8px; font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+.pv .rbody .cmt { border-left: 3px solid var(--ma20); padding: 2px 0 2px 12px; }
 .pv .rbody .concl p { font-size: 15px; }
 .pv .kpis.k7 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6em), 1fr)); }
 .pv .kpis.k7 .kpi { padding: var(--cds-pad-md, 12px); }
@@ -670,7 +671,7 @@ window.dash = (() => {
     const s = rptOf(); el.replaceChildren();
     for (const r of s) {
       const h3 = document.createElement("h3"); h3.textContent = r.section; el.append(h3);
-      const box = document.createElement("div"); if (r.section === "结论") box.className = "concl";
+      const box = document.createElement("div"); if (r.section === "结论") box.className = "concl"; if (r.section === "Claude 点评") box.className = "cmt";
       for (const para of String(r.body || "").split("\n")) { if (!para.trim()) continue; const p = document.createElement("p"); p.textContent = para; box.append(p); }
       el.append(box);
     }
