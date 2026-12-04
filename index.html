@@ -115,8 +115,8 @@ window.dash = (() => {
 .pv .err { color: var(--color-bad); font-size: 13px; }
 .pv .notes { font-size: 14px; }
 .pv .notes li { margin-bottom: 4px; }
-.pv { --up: var(--color-bad); --down: var(--color-ok); --alert: var(--color-warn, #b26b00); --ma20: #d4900a; --ma60: #8b5cf6; }
-@media (prefers-color-scheme: dark) { .pv { --ma20: #f2b233; --ma60: #b197fc; } }   /* 国内习惯: 红涨绿跌 */
+.pv { --up: var(--color-bad); --down: var(--color-ok); --alert: var(--color-warn, #b26b00); --ma5: var(--color-fg); --ma10: #d4900a; --ma20: #8b5cf6; --ma60: #0891b2; }
+@media (prefers-color-scheme: dark) { .pv { --ma10: #f2b233; --ma20: #b197fc; --ma60: #22b8cf; } }   /* 国内习惯: 红涨绿跌 */
 .pv .pos { color: var(--up); }
 .pv .warn { color: var(--alert); }
 .pv .good { color: var(--color-ok); }
@@ -230,25 +230,16 @@ window.dash = (() => {
       <div class="card kpi"><div class="l" data-draw="d-spread-l">近远月价差 (元/吨)</div><div class="v" data-draw="d-spread" data-source="daily" data-field="spread">—</div><div class="l">负数 = 远月更贵（近月偏弱）</div></div>
       <div class="card kpi"><div class="l">20 日年化波动率</div><div class="v" data-draw="d-vol" data-source="daily" data-field="vol20">—</div><div class="l" data-draw="d-ma">—</div></div>
     </section>
-    <section class="row2">
-      <div class="card">
+    <section class="card">
         <h2>今日解读</h2>
         <p class="muted">按当天数据自动生成的规则解读，帮助快速看懂盘面；不是预测（日度涨跌历史上基本猜不准）。</p>
         <ul class="notes ana" data-draw="d-analysis" data-source="daily" data-field="analysis"></ul>
-      </div>
-      <div class="card">
-        <h2>异常提醒</h2>
-        <p class="muted">日变化超过近 60 日平时波动 2 倍记为异常。</p>
-        <p class="alert-now" data-draw="d-alert-now">—</p>
-        <h3 class="sub">最近 10 次</h3>
-        <ul class="alist" data-draw="d-alerts" data-source="daily" data-field="alerts"></ul>
-      </div>
-    </section>
+      </section>
     <section class="card">
       <h2>近 60 个交易日 K 线</h2>
       <p class="muted">上图为 K 线（红涨绿跌）与均线，下图为成交量（柱）与持仓（线）。鼠标指向看当天开高低收、增减仓类型。</p>
       <div class="fig kfig" data-draw="d-kline" data-source="daily" role="img" aria-label="PVC 主力近 60 个交易日 K 线、成交量与持仓"></div>
-      <div class="legend"><span><i style="background: var(--up); height: 10px; width: 8px"></i>阳线（涨）</span><span><i style="background: var(--down); height: 10px; width: 8px"></i>阴线（跌）</span><span><i style="background: var(--ma20)"></i>20 日均线</span><span><i style="background: var(--ma60)"></i>60 日均线</span><span><i data-draw="lg-koi"></i>持仓</span></div>
+      <div class="legend"><span><i style="background: var(--up); height: 10px; width: 8px"></i>阳线（涨）</span><span><i style="background: var(--down); height: 10px; width: 8px"></i>阴线（跌）</span><span><i style="background: var(--ma5)"></i>MA5</span><span><i style="background: var(--ma10)"></i>MA10</span><span><i style="background: var(--ma20)"></i>MA20</span><span><i style="background: var(--ma60)"></i>MA60</span><span><i data-draw="lg-koi"></i>持仓</span></div>
     </section>
     <section class="row2">
       <div class="card">
@@ -265,10 +256,17 @@ window.dash = (() => {
     </section>
     <section class="card">
       <h2>近一年主力价格</h2>
-      <p class="muted">蓝线为收盘价，黄线为 20 日均线、紫线为 60 日均线，空心圆点为出现异常提醒的交易日（鼠标指向查看）。</p>
+      <p class="muted">蓝线为收盘价，紫线为 20 日均线、青线为 60 日均线，小圆圈为出现异常提醒的交易日（鼠标指向查看）。</p>
       <div class="fig" data-draw="d-chart" data-source="daily" role="img" aria-label="PVC 主力近一年收盘价、均线与异常提醒"></div>
-      <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--ma20)"></i>20 日均线</span><span><i style="background: var(--ma60)"></i>60 日均线</span><span><i style="background: transparent; border: 1.5px solid var(--color-fg); height: 8px; width: 8px; border-radius: 50%"></i>异常提醒</span></div>
+      <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--ma20)"></i>20 日均线</span><span><i style="background: var(--ma60)"></i>60 日均线</span><span><i style="background: transparent; border: 1px solid var(--color-fg); height: 6px; width: 6px; border-radius: 50%"></i>异常提醒</span></div>
     </section>
+    <section class="card">
+        <h2>异常提醒</h2>
+        <p class="muted">日变化超过近 60 日平时波动 2 倍记为异常。</p>
+        <p class="alert-now" data-draw="d-alert-now">—</p>
+        <h3 class="sub">最近 10 次</h3>
+        <ul class="alist" data-draw="d-alerts" data-source="daily" data-field="alerts"></ul>
+      </section>
   </div>
 
   <div class="panel" data-panel="weekly" role="tabpanel" hidden>
@@ -693,8 +691,8 @@ window.dash = (() => {
     svg.append("g").selectAll("line").data(pts).join("line").attr("x1", cx).attr("x2", cx).attr("y1", (p) => y(p.high)).attr("y2", (p) => y(p.low)).style("stroke", col);
     svg.append("g").selectAll("rect").data(pts).join("rect").attr("x", (p) => x(p.date)).attr("width", x.bandwidth())
       .attr("y", (p) => y(Math.max(p.open, p.close))).attr("height", (p) => Math.max(1, Math.abs(y(p.open) - y(p.close)))).style("fill", col);
-    for (const k of ["ma60", "ma20"])
-      svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", `var(--${k})`).attr("stroke-width", 1.6).attr("d", d3.line().x(cx).y((p) => y(p[k])));
+    for (const k of ["ma60", "ma20", "ma10", "ma5"])
+      svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", `var(--${k})`).attr("stroke-width", 1).attr("d", d3.line().x(cx).y((p) => y(p[k])));
     svg.append("g").selectAll("rect").data(pts).join("rect").attr("x", (p) => x(p.date)).attr("width", x.bandwidth())
       .attr("y", (p) => yv(p.volume)).attr("height", (p) => yv(0) - yv(p.volume)).style("fill", col).attr("opacity", 0.45);
     svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 1.6).attr("d", d3.line().x(cx).y((p) => yo(p.oi)));
@@ -704,7 +702,7 @@ window.dash = (() => {
     svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
       .on("pointermove", (ev) => { const [px] = d3.pointer(ev); const i = Math.max(0, Math.min(pts.length - 1, Math.floor((px - m.l) / x.step()))); const p = pts[i];
         hover.attr("x1", cx(p)).attr("x2", cx(p)).attr("opacity", 1); tip.hidden = false;
-        tip.textContent = `${p.date}  开 ${fmt0(p.open)} 高 ${fmt0(p.high)} 低 ${fmt0(p.low)} 收 ${fmt0(p.close)} ${p.ret == null ? "" : pct(p.ret)} · MA20 ${p.ma20 == null ? "—" : fmt0(p.ma20)} MA60 ${p.ma60 == null ? "—" : fmt0(p.ma60)} · 持仓 ${p.oi_chg == null ? "—" : d3.format("+,.0f")(p.oi_chg)}${p.po ? "（" + p.po + "）" : ""}`;
+        tip.textContent = `${p.date}  开 ${fmt0(p.open)} 高 ${fmt0(p.high)} 低 ${fmt0(p.low)} 收 ${fmt0(p.close)} ${p.ret == null ? "" : pct(p.ret)} · MA5 ${p.ma5 == null ? "—" : fmt0(p.ma5)} MA10 ${p.ma10 == null ? "—" : fmt0(p.ma10)} MA20 ${p.ma20 == null ? "—" : fmt0(p.ma20)} MA60 ${p.ma60 == null ? "—" : fmt0(p.ma60)} · 持仓 ${p.oi_chg == null ? "—" : d3.format("+,.0f")(p.oi_chg)}${p.po ? "（" + p.po + "）" : ""}`;
         const tw = tip.offsetWidth, tx = cx(p) + 12; tip.style.left = Math.max(0, tx + tw > W ? cx(p) - tw - 12 : tx) + "px"; tip.style.top = "6px"; })
       .on("pointerleave", () => { tip.hidden = true; hover.attr("opacity", 0); });
   });
@@ -723,9 +721,9 @@ window.dash = (() => {
     svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5, ",.0f"));
     svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 100))).tickFormat(d3.utcFormat("%Y-%m")));
     for (const k of ["ma60", "ma20"])
-      svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", `var(--${k})`).attr("stroke-width", 1.6).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p[k])));
+      svg.append("path").datum(pts.filter((p) => p[k] != null)).attr("fill", "none").style("stroke", `var(--${k})`).attr("stroke-width", 1.1).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p[k])));
     svg.append("path").datum(pts).attr("fill", "none").style("stroke", dash.colors[0]).attr("stroke-width", 2).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.close)));
-    svg.append("g").selectAll("circle").data(pts.filter((p) => p.alerts)).join("circle").attr("cx", (p) => x(p.t)).attr("cy", (p) => y(p.close)).attr("r", 4).style("fill", "var(--color-panel)").style("stroke", "var(--color-fg)").attr("stroke-width", 1.5);
+    svg.append("g").selectAll("circle").data(pts.filter((p) => p.alerts)).join("circle").attr("cx", (p) => x(p.t)).attr("cy", (p) => y(p.close)).attr("r", 2.5).style("fill", "var(--color-panel)").style("stroke", "var(--color-fg)").attr("stroke-width", 1);
     const hover = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").attr("opacity", 0);
     const tip = tipIn(el);
     svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
