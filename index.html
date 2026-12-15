@@ -249,7 +249,7 @@ window.dash = (() => {
       </section>
     <section class="card">
       <h2>近 60 个交易日 K 线</h2>
-      <p class="muted">上图为 K 线（红涨绿跌）与均线，下图为成交量（柱）与持仓（线）。鼠标指向看当天开高低收、增减仓类型。</p>
+      <p class="muted">上图为 K 线（红涨绿跌）与均线，下图为成交量（柱）与持仓（线）。价格为主力连续<b>前复权</b>：换月前的 K 线按比例调到当前合约水平，避免换月跳空被当成涨跌；今天的价格与实际报价一致。鼠标指向看当天开高低收、增减仓类型。</p>
       <div class="fig kfig" data-draw="d-kline" data-source="daily" role="img" aria-label="PVC 主力近 60 个交易日 K 线、成交量与持仓"></div>
       <div class="legend"><span><i style="background: var(--up); height: 10px; width: 8px"></i>阳线（涨）</span><span><i style="background: var(--down); height: 10px; width: 8px"></i>阴线（跌）</span><span><i style="background: var(--ma5)"></i>MA5</span><span><i style="background: var(--ma10)"></i>MA10</span><span><i style="background: var(--ma20)"></i>MA20</span><span><i style="background: var(--ma60)"></i>MA60</span><span><i data-draw="lg-koi"></i>持仓</span></div>
     </section>
@@ -274,7 +274,7 @@ window.dash = (() => {
     </section>
     <section class="card">
       <h2>近一年主力价格</h2>
-      <p class="muted">蓝线为收盘价，紫线为 20 日均线、青线为 60 日均线，小圆圈为出现异常提醒的交易日（鼠标指向查看）。</p>
+      <p class="muted">蓝线为收盘价（前复权），紫线为 20 日均线、青线为 60 日均线，小圆圈为出现异常提醒的交易日（鼠标指向查看）。</p>
       <div class="fig" data-draw="d-chart" data-source="daily" role="img" aria-label="PVC 主力近一年收盘价、均线与异常提醒"></div>
       <div class="legend"><span><i data-draw="lg-dclose"></i>收盘</span><span><i style="background: var(--ma20)"></i>20 日均线</span><span><i style="background: var(--ma60)"></i>60 日均线</span><span><i style="background: transparent; border: 1px solid var(--color-fg); height: 6px; width: 6px; border-radius: 50%"></i>异常提醒</span></div>
     </section>
